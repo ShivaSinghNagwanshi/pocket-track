@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PocketTrack: Student Multi-Account Ledger</title>
-  <meta name="description" content="Student pocket money and expense ledger with dual UPI and Cash accounts, spending analytics, and Neon Postgres persistence.">
+  <meta name="description" content="Student pocket money and expense ledger with dual UPI and Cash accounts, budget pacing, split bills, and Neon Postgres persistence.">
 
   <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -35,7 +35,7 @@
 
   <!-- PWA Meta & Manifest -->
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#0F766E">
+  <meta name="theme-color" content="#0D7A6F">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -50,7 +50,6 @@
   <header class="sticky top-0 z-40 border-b" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
 
-      <!-- Brand Home Button -->
       <button type="button" id="brandHomeBtn" class="tactile-press flex items-center gap-2.5 min-h-[44px] pr-2 rounded-lg text-left" aria-label="PocketTrack Home">
         <span class="w-9 h-9 rounded-lg flex items-center justify-center text-white shrink-0" style="background-color: var(--accent);">
           <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
@@ -86,7 +85,7 @@
         </button>
       </nav>
 
-      <!-- Right Controls: Theme Toggle, Mobile Settings, Account -->
+      <!-- Right Controls -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button type="button" id="themeToggleBtn" aria-label="Toggle color theme" class="tactile-press w-11 h-11 rounded-xl flex items-center justify-center ledger-subtle" style="color: var(--text-secondary);">
           <i id="themeIcon" class="fa-solid fa-moon text-sm" aria-hidden="true"></i>
@@ -98,19 +97,19 @@
 
         <button type="button" id="authBtn" aria-label="Account and sign in" class="tactile-press min-w-[44px] min-h-[44px] px-2.5 min-[420px]:px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border" style="background-color: var(--accent-subtle); color: var(--accent-text); border-color: transparent;">
           <i id="authBtnIcon" class="fa-solid fa-circle-user text-sm" aria-hidden="true"></i>
-          <span id="authBtnText" class="hidden min-[420px]:inline max-w-[96px] truncate">Guest Preview</span>
+          <span id="authBtnText" class="hidden min-[420px]:inline max-w-[110px] truncate">Guest Sandbox</span>
         </button>
       </div>
 
     </div>
   </header>
 
-  <!-- Context Strip: User Greeting, Neon Postgres Status & Currency -->
+  <!-- Context Strip -->
   <div class="border-b py-2" style="background-color: var(--bg-subtle); border-color: var(--border-subtle);">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs">
       <div class="flex items-center gap-2 min-w-0">
         <span id="cloudStatusDot" class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--cash);"></span>
-        <span id="userWelcomeText" class="font-semibold truncate" style="color: var(--text-secondary);">Guest Preview</span>
+        <span id="userWelcomeText" class="font-semibold truncate" style="color: var(--text-secondary);">Guest Sandbox</span>
         <span class="hidden sm:inline" style="color: var(--border-strong);">|</span>
         <span id="cloudStatusText" class="hidden sm:inline font-semibold" style="color: var(--text-muted);">Neon Postgres</span>
       </div>
@@ -122,40 +121,66 @@
   </div>
 
   <!-- Main Dynamic Views -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8 pb-24 sm:pb-10">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8 pb-28 sm:pb-10">
 
     <!-- =============================================================== -->
     <!-- VIEW 1: HOME / DASHBOARD                                        -->
     <!-- =============================================================== -->
     <section id="viewDashboard" class="app-view active-view space-y-6 max-w-5xl mx-auto">
 
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 class="fluid-h1 font-extrabold" style="color: var(--text-primary);">Financial Overview</h1>
-          <p class="text-xs sm:text-sm mt-1" style="color: var(--text-muted);">Live balances across your UPI wallet, cash in hand, and pocket allowance.</p>
+          <h1 class="fluid-h1 font-extrabold" style="color: var(--text-primary);">Student Ledger</h1>
+          <p class="text-xs sm:text-sm mt-1" style="color: var(--text-muted);">Available cash, digital UPI balance, monthly spend pacing, and recent entries.</p>
         </div>
-        <button type="button" id="installAppBtn" class="hidden tactile-press self-start sm:self-auto min-h-[44px] px-3.5 rounded-xl text-xs font-bold text-white flex items-center gap-2" style="background-color: var(--accent);">
-          <i class="fa-solid fa-download" aria-hidden="true"></i>
-          <span>Install App</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="installAppBtn" class="hidden tactile-press min-h-[44px] px-3.5 rounded-xl text-xs font-bold ledger-subtle flex items-center gap-2" style="color: var(--text-primary);">
+            <i class="fa-solid fa-download" style="color: var(--accent-text);" aria-hidden="true"></i>
+            <span>Install App</span>
+          </button>
+          <button type="button" data-jump="add" data-type="expense" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white flex items-center gap-2" style="background-color: var(--accent);">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            <span>Quick Log</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Guest Sandbox Notice (shown only when not signed in) -->
+      <div id="guestBanner" class="hidden ledger-surface rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="border-color: var(--accent);">
+        <div class="flex items-start gap-3">
+          <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background-color: var(--accent-subtle); color: var(--accent-text);">
+            <i class="fa-solid fa-shield-halved text-sm" aria-hidden="true"></i>
+          </span>
+          <div>
+            <p class="text-xs sm:text-sm font-bold" style="color: var(--text-primary);">Local Guest Sandbox Active</p>
+            <p class="text-xs mt-0.5" style="color: var(--text-muted);">Entries stay in your browser until you sign in with Email OTP to sync to Neon Postgres.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="loadDemoBtn" class="tactile-press min-h-[44px] px-3.5 rounded-xl text-xs font-bold ledger-subtle" style="color: var(--text-primary);">
+            Load Sample Month
+          </button>
+          <button type="button" id="bannerSignInBtn" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">
+            Sign In
+          </button>
+        </div>
       </div>
 
       <!-- Loading State -->
-      <div id="dashboardLoadingState" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div class="ledger-surface rounded-2xl p-5 space-y-4">
-          <div class="skeleton-line h-4 w-24"></div>
-          <div class="skeleton-line h-8 w-36"></div>
-          <div class="skeleton-line h-3 w-28"></div>
+      <div id="dashboardLoadingState" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-8 ledger-surface rounded-2xl p-5 space-y-4">
+          <div class="skeleton-line h-4 w-32"></div>
+          <div class="skeleton-line h-10 w-44"></div>
+          <div class="skeleton-line h-3 w-full"></div>
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <div class="skeleton-line h-16"></div>
+            <div class="skeleton-line h-16"></div>
+          </div>
         </div>
-        <div class="ledger-surface rounded-2xl p-5 space-y-4">
-          <div class="skeleton-line h-4 w-24"></div>
-          <div class="skeleton-line h-8 w-36"></div>
-          <div class="skeleton-line h-3 w-28"></div>
-        </div>
-        <div class="ledger-surface rounded-2xl p-5 space-y-4 sm:col-span-2 lg:col-span-1">
+        <div class="lg:col-span-4 ledger-surface rounded-2xl p-5 space-y-4">
           <div class="skeleton-line h-4 w-28"></div>
-          <div class="skeleton-line h-8 w-36"></div>
-          <div class="skeleton-line h-3 w-32"></div>
+          <div class="skeleton-line h-8 w-32"></div>
+          <div class="skeleton-line h-3 w-36"></div>
         </div>
       </div>
 
@@ -173,130 +198,167 @@
         </button>
       </div>
 
-      <!-- 3 Core Balance Cards -->
-      <div id="dashboardCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <!-- Reorganized Asymmetric Dashboard Grid -->
+      <div id="dashboardCardsGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
 
-        <!-- UPI Balance -->
-        <article class="ledger-surface rounded-2xl p-5 flex flex-col justify-between gap-4">
-          <div class="flex items-start justify-between gap-3">
+        <!-- PRIMARY HERO LEDGER CARD (8 cols on desktop) -->
+        <article class="lg:col-span-8 ledger-surface rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--upi);">UPI Balance</span>
-              <p class="text-xs mt-0.5" style="color: var(--text-muted);">Digital wallet</p>
+              <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Available Across Wallets</span>
+              <div id="statTotalBalance" class="fluid-hero-balance font-extrabold tabular-mono mt-1" style="color: var(--text-primary);">₹0.00</div>
+              <p class="text-xs mt-1.5" style="color: var(--text-muted);">
+                Allowance received: <strong id="statPocketMoneyTotal" class="tabular-mono" style="color: var(--text-primary);">₹0.00</strong>
+                <span> &middot; </span>
+                Spent: <strong id="statTotalSpent" class="tabular-mono" style="color: var(--expense);">₹0.00</strong>
+              </p>
             </div>
-            <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: var(--upi-subtle); color: var(--upi);">
-              <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
-            </span>
+
+            <div class="flex items-center gap-2">
+              <button type="button" data-jump="add" data-type="income" class="tactile-press min-h-[44px] px-3.5 rounded-xl text-xs font-bold flex items-center gap-1.5" style="background-color: var(--cash-subtle); color: var(--cash);">
+                <i class="fa-solid fa-plus text-[11px]" aria-hidden="true"></i>
+                <span>Add Allowance</span>
+              </button>
+            </div>
           </div>
-          <div>
-            <div id="statUpiBalance" class="fluid-balance font-bold tabular-mono" style="color: var(--text-primary);">₹0.00</div>
-            <p class="text-xs mt-2" style="color: var(--text-muted);">GPay, PhonePe, Paytm</p>
+
+          <!-- Allowance Pacing Meter -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold" style="color: var(--text-secondary);">Pocket money used</span>
+              <span id="allowanceUsedPct" class="font-bold tabular-mono" style="color: var(--text-primary);">0%</span>
+            </div>
+            <div class="h-2.5 rounded-full overflow-hidden" style="background-color: var(--bg-subtle);">
+              <div id="allowanceProgressFill" class="h-full rounded-full meter-fill" style="width: 0%; background-color: var(--accent);"></div>
+            </div>
+          </div>
+
+          <!-- Dual Wallet Sub-Cards (Clickable -> Filtered Passbook) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <button type="button" id="upiWalletCard" class="ledger-subtle ledger-interactive tactile-press rounded-xl p-4 flex items-center justify-between gap-3 text-left min-h-[76px]">
+              <div class="min-w-0">
+                <span class="block text-xs font-bold uppercase tracking-wider" style="color: var(--upi);">UPI Wallet</span>
+                <span id="statUpiBalance" class="block fluid-balance font-extrabold tabular-mono mt-0.5" style="color: var(--text-primary);">₹0.00</span>
+                <span class="block text-[11px] mt-0.5" style="color: var(--text-muted);">Tap to filter UPI passbook</span>
+              </div>
+              <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: var(--upi-subtle); color: var(--upi);">
+                <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
+              </span>
+            </button>
+
+            <button type="button" id="cashWalletCard" class="ledger-subtle ledger-interactive tactile-press rounded-xl p-4 flex items-center justify-between gap-3 text-left min-h-[76px]">
+              <div class="min-w-0">
+                <span class="block text-xs font-bold uppercase tracking-wider" style="color: var(--cash);">Cash in Hand</span>
+                <span id="statCashBalance" class="block fluid-balance font-extrabold tabular-mono mt-0.5" style="color: var(--text-primary);">₹0.00</span>
+                <span class="block text-[11px] mt-0.5" style="color: var(--text-muted);">Tap to filter Cash passbook</span>
+              </div>
+              <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: var(--cash-subtle); color: var(--cash);">
+                <i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i>
+              </span>
+            </button>
           </div>
         </article>
 
-        <!-- Cash Balance -->
-        <article class="ledger-surface rounded-2xl p-5 flex flex-col justify-between gap-4">
-          <div class="flex items-start justify-between gap-3">
+        <!-- MONTHLY BUDGET & DAILY SAFE SPEND CARD (4 cols on desktop) -->
+        <article class="lg:col-span-4 ledger-surface rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-2">
             <div>
-              <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--cash);">Cash Balance</span>
-              <p class="text-xs mt-0.5" style="color: var(--text-muted);">Physical money</p>
+              <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-text);">Monthly Budget</span>
+              <p id="budgetMonthLabel" class="text-xs mt-0.5" style="color: var(--text-muted);">This month</p>
             </div>
-            <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: var(--cash-subtle); color: var(--cash);">
-              <i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i>
-            </span>
+            <button type="button" id="toggleBudgetEditBtn" class="tactile-press min-h-[36px] px-2.5 rounded-lg text-xs font-bold ledger-subtle" style="color: var(--text-primary);">
+              Edit Cap
+            </button>
           </div>
-          <div>
-            <div id="statCashBalance" class="fluid-balance font-bold tabular-mono" style="color: var(--text-primary);">₹0.00</div>
-            <p class="text-xs mt-2" style="color: var(--text-muted);">Pocket and hostel cash</p>
-          </div>
-        </article>
 
-        <!-- Total Pocket Money -->
-        <article class="ledger-surface rounded-2xl p-5 flex flex-col justify-between gap-4 sm:col-span-2 lg:col-span-1">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-text);">Total Pocket Money</span>
-              <p class="text-xs mt-0.5" style="color: var(--text-muted);">Allowance received</p>
+          <!-- Inline Budget Cap Editor -->
+          <form id="budgetEditForm" class="hidden space-y-2">
+            <label for="budgetCapInput" class="block text-xs font-semibold" style="color: var(--text-secondary);">Monthly spending limit</label>
+            <div class="flex items-center gap-2">
+              <input type="number" id="budgetCapInput" min="1" step="any" placeholder="6000" class="ledger-input tabular-mono">
+              <button type="submit" class="tactile-press min-h-[44px] px-3.5 rounded-xl text-xs font-bold text-white shrink-0" style="background-color: var(--accent);">Save</button>
             </div>
-            <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: var(--accent-subtle); color: var(--accent-text);">
-              <i class="fa-solid fa-wallet" aria-hidden="true"></i>
+          </form>
+
+          <!-- Budget Unset State -->
+          <div id="budgetUnsetState" class="space-y-3 py-1">
+            <p class="text-sm font-bold" style="color: var(--text-primary);">No monthly spending cap set</p>
+            <p class="text-xs" style="color: var(--text-muted);">Set a monthly target to calculate your daily safe spending allowance.</p>
+            <button type="button" id="setFirstBudgetBtn" class="tactile-press w-full min-h-[44px] rounded-xl text-xs font-bold ledger-subtle" style="color: var(--accent-text);">
+              Set Monthly Target
+            </button>
+          </div>
+
+          <!-- Budget Active State -->
+          <div id="budgetActiveState" class="hidden space-y-3">
+            <div>
+              <div id="budgetDailySafe" class="fluid-balance font-extrabold tabular-mono" style="color: var(--text-primary);">₹0.00</div>
+              <p id="budgetDailyLabel" class="text-xs mt-0.5" style="color: var(--text-muted);">daily safe spend remaining</p>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs tabular-mono">
+                <span style="color: var(--text-muted);">Spent: <strong id="budgetMonthSpent" style="color: var(--text-primary);">₹0</strong></span>
+                <span style="color: var(--text-muted);">Cap: <strong id="budgetCapDisplay" style="color: var(--text-primary);">₹0</strong></span>
+              </div>
+              <div class="h-2 rounded-full overflow-hidden" style="background-color: var(--bg-subtle);">
+                <div id="budgetProgressFill" class="h-full rounded-full meter-fill" style="width: 0%; background-color: var(--cash);"></div>
+              </div>
+              <p id="budgetRemainingText" class="text-xs font-semibold" style="color: var(--text-secondary);"></p>
+            </div>
+          </div>
+
+          <button type="button" data-jump="transfer" class="tactile-press w-full min-h-[44px] px-3.5 rounded-xl text-xs font-bold ledger-subtle flex items-center justify-between gap-2" style="color: var(--text-primary);">
+            <span class="flex items-center gap-2">
+              <i class="fa-solid fa-right-left" style="color: var(--upi);" aria-hidden="true"></i>
+              <span>UPI to Cash Transfer</span>
             </span>
-          </div>
-          <div>
-            <div id="statPocketMoneyTotal" class="fluid-balance font-bold tabular-mono" style="color: var(--text-primary);">₹0.00</div>
-            <p class="text-xs mt-2" style="color: var(--text-muted);">From family, stipends, and gifts</p>
-          </div>
+            <i class="fa-solid fa-chevron-right text-[11px]" style="color: var(--text-muted);" aria-hidden="true"></i>
+          </button>
         </article>
 
       </div>
 
-      <!-- Empty Ledger Notice -->
-      <div id="dashboardEmptyNotice" class="hidden ledger-subtle rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-sm font-bold" style="color: var(--text-primary);">Your ledger is empty</h2>
-          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Add your starting pocket money or log your first expense to begin tracking.</p>
+      <!-- Recent Activity Preview (Last 5 Transactions) -->
+      <div id="homeRecentSection" class="ledger-surface rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-extrabold" style="color: var(--text-primary);">Recent Activity</h2>
+            <p class="text-xs mt-0.5" style="color: var(--text-muted);">Latest entries across UPI and Cash</p>
+          </div>
+          <button type="button" data-jump="history" class="tactile-press min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5" style="color: var(--accent-text);">
+            <span>Full Passbook</span>
+            <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
+          </button>
         </div>
-        <button type="button" data-jump="add" data-type="income" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white shrink-0" style="background-color: var(--accent);">
-          Add Pocket Money
-        </button>
-      </div>
 
-      <!-- Quick Actions -->
-      <div class="space-y-3">
-        <h2 class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Quick Actions</h2>
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <button type="button" data-jump="add" data-type="expense" class="ledger-surface tactile-press rounded-2xl p-4 min-h-[96px] flex flex-col items-start justify-between gap-2 text-left">
-            <span class="w-9 h-9 rounded-lg flex items-center justify-center" style="background-color: var(--expense-subtle); color: var(--expense);">
-              <i class="fa-solid fa-minus" aria-hidden="true"></i>
-            </span>
-            <div>
-              <span class="block text-sm font-bold" style="color: var(--text-primary);">Record Expense</span>
-              <span class="block text-xs mt-0.5" style="color: var(--text-muted);">Food, metro, books</span>
-            </div>
-          </button>
+        <div id="homeRecentList" class="divide-y" style="border-color: var(--border-subtle);"></div>
 
-          <button type="button" data-jump="add" data-type="income" class="ledger-surface tactile-press rounded-2xl p-4 min-h-[96px] flex flex-col items-start justify-between gap-2 text-left">
-            <span class="w-9 h-9 rounded-lg flex items-center justify-center" style="background-color: var(--cash-subtle); color: var(--cash);">
-              <i class="fa-solid fa-plus" aria-hidden="true"></i>
-            </span>
-            <div>
-              <span class="block text-sm font-bold" style="color: var(--text-primary);">Add Pocket Money</span>
-              <span class="block text-xs mt-0.5" style="color: var(--text-muted);">Log allowance</span>
-            </div>
-          </button>
-
-          <button type="button" data-jump="transfer" class="ledger-surface tactile-press rounded-2xl p-4 min-h-[96px] flex flex-col items-start justify-between gap-2 text-left">
-            <span class="w-9 h-9 rounded-lg flex items-center justify-center" style="background-color: var(--upi-subtle); color: var(--upi);">
-              <i class="fa-solid fa-right-left" aria-hidden="true"></i>
-            </span>
-            <div>
-              <span class="block text-sm font-bold" style="color: var(--text-primary);">ATM Transfer</span>
-              <span class="block text-xs mt-0.5" style="color: var(--text-muted);">Move UPI to Cash</span>
-            </div>
-          </button>
-
-          <button type="button" data-jump="history" class="ledger-surface tactile-press rounded-2xl p-4 min-h-[96px] flex flex-col items-start justify-between gap-2 text-left">
-            <span class="w-9 h-9 rounded-lg flex items-center justify-center" style="background-color: var(--accent-subtle); color: var(--accent-text);">
-              <i class="fa-solid fa-receipt" aria-hidden="true"></i>
-            </span>
-            <div>
-              <span class="block text-sm font-bold" style="color: var(--text-primary);">View Passbook</span>
-              <span class="block text-xs mt-0.5" style="color: var(--text-muted);">Full statement</span>
-            </div>
-          </button>
+        <div id="dashboardEmptyNotice" class="hidden py-6 text-center space-y-3">
+          <p class="text-sm font-bold" style="color: var(--text-primary);">No transactions recorded yet</p>
+          <p class="text-xs max-w-sm mx-auto" style="color: var(--text-muted);">Add your pocket money allowance or log your first expense to start tracking.</p>
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button type="button" data-jump="add" data-type="income" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">
+              Add Pocket Money
+            </button>
+            <button type="button" data-jump="add" data-type="expense" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold ledger-subtle" style="color: var(--text-primary);">
+              Log Expense
+            </button>
+          </div>
         </div>
       </div>
 
     </section>
 
     <!-- =============================================================== -->
-    <!-- VIEW 2: RECORD TRANSACTION                                      -->
+    <!-- VIEW 2: RECORD TRANSACTION (WITH SPLIT BILL & CUSTOM PRESETS)   -->
     <!-- =============================================================== -->
     <section id="viewAdd" class="app-view space-y-5 max-w-2xl mx-auto">
 
       <div class="flex items-center justify-between gap-4">
         <div>
           <h2 class="text-xl font-extrabold" style="color: var(--text-primary);">Record Transaction</h2>
-          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Log an expense or pocket money deposit to your ledger.</p>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Log an expense, split a shared bill, or add pocket money.</p>
         </div>
         <button type="button" data-jump="dashboard" class="tactile-press min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5" style="color: var(--accent-text);">
           <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
@@ -306,16 +368,15 @@
 
       <div class="ledger-surface rounded-2xl p-5 sm:p-6 space-y-5">
 
-        <!-- Campus Quick Presets -->
-        <div>
-          <span class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: var(--text-muted);">Quick Presets</span>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" class="preset-chip tactile-press min-h-[44px] px-3 rounded-xl text-xs font-semibold ledger-subtle tabular-mono" data-title="Canteen Chai & Samosa" data-amount="30" data-cat="Food & Canteen" data-acc="UPI" data-type="expense">Chai ₹30</button>
-            <button type="button" class="preset-chip tactile-press min-h-[44px] px-3 rounded-xl text-xs font-semibold ledger-subtle tabular-mono" data-title="Canteen Lunch Thali" data-amount="90" data-cat="Food & Canteen" data-acc="Cash" data-type="expense">Lunch ₹90</button>
-            <button type="button" class="preset-chip tactile-press min-h-[44px] px-3 rounded-xl text-xs font-semibold ledger-subtle tabular-mono" data-title="Metro Card Recharge" data-amount="200" data-cat="Transport & Metro" data-acc="UPI" data-type="expense">Metro ₹200</button>
-            <button type="button" class="preset-chip tactile-press min-h-[44px] px-3 rounded-xl text-xs font-semibold ledger-subtle tabular-mono" data-title="College Printout" data-amount="40" data-cat="College & Academics" data-acc="Cash" data-type="expense">Print ₹40</button>
-            <button type="button" class="preset-chip tactile-press min-h-[44px] px-3 rounded-xl text-xs font-semibold tabular-mono" style="background-color: var(--cash-subtle); color: var(--cash); border: 1px solid transparent;" data-title="Pocket Money from Parents" data-amount="3000" data-cat="Pocket Money" data-acc="UPI" data-type="income">Allowance ₹3,000</button>
+        <!-- Quick Presets (Built-in + User Saved) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Quick Presets</span>
+            <button type="button" id="saveCustomPresetBtn" class="tactile-press min-h-[36px] px-2.5 rounded-lg text-xs font-bold" style="color: var(--accent-text);">
+              + Save Current as Preset
+            </button>
           </div>
+          <div id="presetChipsContainer" class="flex flex-wrap gap-2"></div>
         </div>
 
         <form id="transactionForm" class="space-y-4">
@@ -375,7 +436,10 @@
           <!-- Amount & Category -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="txAmount" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Amount <span style="color: var(--expense);">*</span></label>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="txAmount" class="block text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Amount <span style="color: var(--expense);">*</span></label>
+                <button type="button" id="toggleSplitBillBtn" class="text-xs font-bold hover:underline" style="color: var(--accent-text);">Split bill?</button>
+              </div>
               <div class="relative">
                 <span id="amountSymbolPrefix" class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none font-bold text-sm tabular-mono" style="color: var(--text-muted);">₹</span>
                 <input type="number" id="txAmount" min="0.01" step="any" placeholder="0.00" required class="ledger-input tabular-mono" style="padding-left: 2.25rem;">
@@ -385,6 +449,25 @@
             <div>
               <label for="txCategory" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Category <span style="color: var(--expense);">*</span></label>
               <select id="txCategory" required class="ledger-input"></select>
+            </div>
+          </div>
+
+          <!-- Split Bill Helper Panel -->
+          <div id="splitBillPanel" class="hidden ledger-subtle rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold" style="color: var(--text-primary);">Split entered total equally</span>
+              <span id="splitSharePreview" class="text-xs font-bold tabular-mono" style="color: var(--accent-text);"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-split="2" class="split-btn tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-surface">÷ 2</button>
+              <button type="button" data-split="3" class="split-btn tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-surface">÷ 3</button>
+              <button type="button" data-split="4" class="split-btn tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-surface">÷ 4</button>
+              <button type="button" data-split="5" class="split-btn tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-surface">÷ 5</button>
+              <div class="flex items-center gap-1.5 ml-auto">
+                <label for="customSplitCount" class="text-xs" style="color: var(--text-muted);">Custom:</label>
+                <input type="number" id="customSplitCount" min="2" max="50" placeholder="6" class="ledger-input tabular-mono text-xs" style="width: 64px; min-height: 38px; padding: 0.25rem 0.5rem;">
+                <button type="button" id="applyCustomSplitBtn" class="tactile-press min-h-[38px] px-2.5 rounded-lg text-xs font-bold text-white" style="background-color: var(--accent);">Apply</button>
+              </div>
             </div>
           </div>
 
@@ -430,7 +513,7 @@
 
       <div class="ledger-surface rounded-2xl p-5 sm:p-6">
         <form id="transferForm" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-end gap-3">
             <div>
               <label for="transferFrom" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">From Account</label>
               <select id="transferFrom" class="ledger-input">
@@ -438,6 +521,11 @@
                 <option value="Cash">Physical Cash</option>
               </select>
             </div>
+
+            <button type="button" id="swapTransferBtn" aria-label="Swap source and destination accounts" class="tactile-press w-11 h-11 rounded-xl ledger-subtle flex items-center justify-center mx-auto" style="color: var(--accent-text);">
+              <i class="fa-solid fa-right-left text-sm" aria-hidden="true"></i>
+            </button>
+
             <div>
               <label for="transferTo" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">To Account</label>
               <select id="transferTo" class="ledger-input">
@@ -447,11 +535,17 @@
             </div>
           </div>
 
-          <div>
-            <label for="transferAmount" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Transfer Amount <span style="color: var(--expense);">*</span></label>
+          <div class="space-y-2">
+            <label for="transferAmount" class="block text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Transfer Amount <span style="color: var(--expense);">*</span></label>
             <div class="relative">
               <span id="transferCurrencyPrefix" class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none font-bold text-sm tabular-mono" style="color: var(--text-muted);">₹</span>
               <input type="number" id="transferAmount" min="1" step="any" placeholder="500" required class="ledger-input tabular-mono" style="padding-left: 2.25rem;">
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" data-add-transfer="100" class="transfer-quick-amt tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-subtle tabular-mono">+100</button>
+              <button type="button" data-add-transfer="200" class="transfer-quick-amt tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-subtle tabular-mono">+200</button>
+              <button type="button" data-add-transfer="500" class="transfer-quick-amt tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-subtle tabular-mono">+500</button>
+              <button type="button" data-add-transfer="1000" class="transfer-quick-amt tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-subtle tabular-mono">+1,000</button>
             </div>
           </div>
 
@@ -476,19 +570,28 @@
     <!-- =============================================================== -->
     <section id="viewAnalytics" class="app-view space-y-5">
 
-      <div class="ledger-surface rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="ledger-surface rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h2 class="text-lg font-extrabold" style="color: var(--text-primary);">Where Your Money Goes</h2>
-          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Expense breakdown by category across your selected account.</p>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Category breakdown and wallet split across your chosen period.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+          <!-- Period Filter -->
+          <div class="ledger-subtle p-1 rounded-xl flex items-center gap-1" role="group" aria-label="Filter chart by period">
+            <button type="button" id="chartPeriodMonth" class="min-h-[36px] px-2.5 rounded-lg text-xs font-bold ledger-surface">This Month</button>
+            <button type="button" id="chartPeriod30d" class="min-h-[36px] px-2.5 rounded-lg text-xs font-semibold" style="color: var(--text-muted);">30 Days</button>
+            <button type="button" id="chartPeriodAll" class="min-h-[36px] px-2.5 rounded-lg text-xs font-semibold" style="color: var(--text-muted);">All Time</button>
+          </div>
+
+          <!-- Account Filter -->
           <div class="ledger-subtle p-1 rounded-xl flex items-center gap-1" role="group" aria-label="Filter chart by account">
             <button type="button" id="chartFilterAll" class="min-h-[36px] px-3 rounded-lg text-xs font-bold ledger-surface">All</button>
             <button type="button" id="chartFilterUPI" class="min-h-[36px] px-3 rounded-lg text-xs font-semibold" style="color: var(--text-muted);">UPI</button>
             <button type="button" id="chartFilterCash" class="min-h-[36px] px-3 rounded-lg text-xs font-semibold" style="color: var(--text-muted);">Cash</button>
           </div>
 
+          <!-- Chart Type -->
           <div class="ledger-subtle p-1 rounded-xl flex items-center gap-1" role="group" aria-label="Chart visualization type">
             <button type="button" id="chartViewDonut" aria-label="Donut chart view" class="min-w-[36px] min-h-[36px] px-2.5 rounded-lg text-xs ledger-surface">
               <i class="fa-solid fa-circle-notch" aria-hidden="true"></i>
@@ -519,39 +622,66 @@
         <button type="button" id="retryAnalyticsBtn" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">Retry</button>
       </div>
 
-      <div id="analyticsContentGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-7 ledger-surface rounded-2xl p-5 sm:p-6 flex flex-col items-center justify-center relative min-h-[340px]">
-          <div class="w-full max-w-xs aspect-square relative flex items-center justify-center">
-            <canvas id="expenseChart"></canvas>
-            <div id="chartCenterOverlay" class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-              <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-muted);">Total Spent</span>
-              <span id="chartCenterAmount" class="text-xl sm:text-2xl font-extrabold tabular-mono mt-0.5" style="color: var(--text-primary);">₹0</span>
-              <span id="chartCenterSubtext" class="text-[11px]" style="color: var(--text-muted);">across accounts</span>
+      <div id="analyticsContentGrid" class="space-y-5">
+        <!-- UPI vs Cash Spending Split Strip -->
+        <div class="ledger-surface rounded-2xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div class="md:col-span-7 space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span style="color: var(--upi);">UPI: <span id="splitUpiPct" class="tabular-mono">0%</span></span>
+              <span style="color: var(--text-muted);">Spend Mix</span>
+              <span style="color: var(--cash);">Cash: <span id="splitCashPct" class="tabular-mono">0%</span></span>
+            </div>
+            <div class="h-2.5 rounded-full overflow-hidden flex" style="background-color: var(--bg-subtle);">
+              <div id="splitUpiBar" class="meter-fill h-full" style="width: 0%; background-color: var(--upi);"></div>
+              <div id="splitCashBar" class="meter-fill h-full" style="width: 0%; background-color: var(--cash);"></div>
             </div>
           </div>
-
-          <!-- Empty State -->
-          <div id="noDataChart" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-6 space-y-3">
-            <span class="w-12 h-12 rounded-xl ledger-subtle flex items-center justify-center" style="color: var(--text-muted);">
-              <i class="fa-solid fa-chart-pie text-lg" aria-hidden="true"></i>
-            </span>
-            <div>
-              <p class="text-sm font-bold" style="color: var(--text-primary);">No expenses recorded yet</p>
-              <p class="text-xs mt-0.5" style="color: var(--text-muted);">Log an expense to see your category breakdown here.</p>
+          <div class="md:col-span-5 grid grid-cols-2 gap-3 text-xs">
+            <div class="ledger-subtle rounded-xl p-3">
+              <span class="block" style="color: var(--text-muted);">Avg Expense</span>
+              <strong id="analyticsAvgExpense" class="block text-sm font-extrabold tabular-mono mt-0.5" style="color: var(--text-primary);">₹0.00</strong>
             </div>
-            <button type="button" data-jump="add" data-type="expense" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">
-              Record Expense
-            </button>
+            <div class="ledger-subtle rounded-xl p-3">
+              <span class="block" style="color: var(--text-muted);">Top Category</span>
+              <strong id="analyticsTopCategory" class="block text-sm font-extrabold truncate mt-0.5" style="color: var(--text-primary);">None</strong>
+            </div>
           </div>
         </div>
 
-        <div class="lg:col-span-5 ledger-surface rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
-          <div>
-            <div class="flex items-center justify-between pb-3 mb-4 border-b" style="border-color: var(--border-subtle);">
-              <h3 class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Category Leaderboard</h3>
-              <span id="chartCategoryCount" class="text-xs font-bold tabular-mono px-2.5 py-0.5 rounded-md" style="background-color: var(--accent-subtle); color: var(--accent-text);">0 Categories</span>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 ledger-surface rounded-2xl p-5 sm:p-6 flex flex-col items-center justify-center relative min-h-[340px]">
+            <div class="w-full max-w-xs aspect-square relative flex items-center justify-center">
+              <canvas id="expenseChart"></canvas>
+              <div id="chartCenterOverlay" class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-muted);">Total Spent</span>
+                <span id="chartCenterAmount" class="text-xl sm:text-2xl font-extrabold tabular-mono mt-0.5" style="color: var(--text-primary);">₹0</span>
+                <span id="chartCenterSubtext" class="text-[11px]" style="color: var(--text-muted);">all accounts</span>
+              </div>
             </div>
-            <div id="categoryLeaderboard" class="space-y-3"></div>
+
+            <!-- Empty State -->
+            <div id="noDataChart" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-6 space-y-3">
+              <span class="w-12 h-12 rounded-xl ledger-subtle flex items-center justify-center" style="color: var(--text-muted);">
+                <i class="fa-solid fa-chart-pie text-lg" aria-hidden="true"></i>
+              </span>
+              <div>
+                <p class="text-sm font-bold" style="color: var(--text-primary);">No expenses in this selection</p>
+                <p class="text-xs mt-0.5" style="color: var(--text-muted);">Log an expense or widen your period filter.</p>
+              </div>
+              <button type="button" data-jump="add" data-type="expense" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">
+                Record Expense
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 ledger-surface rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between pb-3 mb-4 border-b" style="border-color: var(--border-subtle);">
+                <h3 class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Category Leaderboard</h3>
+                <span id="chartCategoryCount" class="text-xs font-bold tabular-mono px-2.5 py-0.5 rounded-md" style="background-color: var(--accent-subtle); color: var(--accent-text);">0 Categories</span>
+              </div>
+              <div id="categoryLeaderboard" class="space-y-3"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -610,7 +740,7 @@
       <div class="space-y-3">
         <div class="flex items-center justify-between px-1">
           <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Entries: <span id="txCountBadge" class="tabular-mono" style="color: var(--text-primary);">0</span></span>
-          <span class="text-xs" style="color: var(--text-muted);">Synced with Neon Postgres</span>
+          <span id="passbookSyncHint" class="text-xs" style="color: var(--text-muted);">Synced with Neon Postgres</span>
         </div>
 
         <!-- Loading State -->
@@ -638,7 +768,7 @@
           <button type="button" id="retryHistoryBtn" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">Retry</button>
         </div>
 
-        <div id="transactionList" class="space-y-2.5"></div>
+        <div id="transactionList" class="space-y-4"></div>
 
         <!-- Empty State -->
         <div id="emptyState" class="hidden ledger-surface rounded-2xl p-8 text-center space-y-3">
@@ -664,7 +794,7 @@
       <div class="flex items-center justify-between gap-4">
         <div>
           <h2 class="text-xl font-extrabold" style="color: var(--text-primary);">Account & Preferences</h2>
-          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Manage your session, currency, and storage status.</p>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Manage your session, currency, monthly budget, and storage.</p>
         </div>
         <button type="button" data-jump="dashboard" class="tactile-press min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5" style="color: var(--accent-text);">
           <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
@@ -679,8 +809,8 @@
               <span id="settingsUserAvatarLetter">G</span>
             </span>
             <div>
-              <h3 id="settingsUserName" class="text-base font-extrabold" style="color: var(--text-primary);">Guest Preview</h3>
-              <p id="settingsUserEmail" class="text-xs" style="color: var(--text-muted);">Sign in to sync across devices</p>
+              <h3 id="settingsUserName" class="text-base font-extrabold" style="color: var(--text-primary);">Guest Sandbox</h3>
+              <p id="settingsUserEmail" class="text-xs" style="color: var(--text-muted);">Sign in with Email OTP to sync across devices</p>
             </div>
           </div>
 
@@ -703,6 +833,16 @@
             <option value="£">GBP (£) British Pound</option>
             <option value="AED">AED UAE Dirham</option>
           </select>
+        </div>
+
+        <div class="ledger-subtle rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h4 class="text-xs font-bold" style="color: var(--text-primary);">Reset Guest Sandbox</h4>
+            <p class="text-xs mt-0.5" style="color: var(--text-muted);">Clear browser-only sandbox entries (does not affect signed-in cloud accounts).</p>
+          </div>
+          <button type="button" id="clearSandboxBtn" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold ledger-surface shrink-0" style="color: var(--expense);">
+            Clear Sandbox
+          </button>
         </div>
 
         <div class="ledger-subtle rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -730,13 +870,19 @@
 
   <!-- Fixed Mobile Bottom Navigation (< 640px) -->
   <nav aria-label="Mobile navigation" class="sm:hidden fixed bottom-0 inset-x-0 z-40 mobile-bottom-nav">
-    <div class="grid grid-cols-5 gap-1 px-2 py-1">
+    <div class="grid grid-cols-5 gap-1 px-2 py-1 items-center">
       <button type="button" id="mobNavDashboard" data-view="dashboard" class="mobile-nav-item nav-active">
         <i class="fa-solid fa-house text-base" aria-hidden="true"></i>
         <span>Home</span>
       </button>
-      <button type="button" id="mobNavAdd" data-view="add" class="mobile-nav-item">
-        <i class="fa-solid fa-plus text-base" aria-hidden="true"></i>
+      <button type="button" id="mobNavHistory" data-view="history" class="mobile-nav-item">
+        <i class="fa-solid fa-receipt text-base" aria-hidden="true"></i>
+        <span>Passbook</span>
+      </button>
+      <button type="button" id="mobNavAdd" data-view="add" class="mobile-nav-item" aria-label="Record transaction">
+        <span class="mobile-nav-record-pill">
+          <i class="fa-solid fa-plus text-sm" aria-hidden="true"></i>
+        </span>
         <span>Record</span>
       </button>
       <button type="button" id="mobNavTransfer" data-view="transfer" class="mobile-nav-item">
@@ -746,10 +892,6 @@
       <button type="button" id="mobNavAnalytics" data-view="analytics" class="mobile-nav-item">
         <i class="fa-solid fa-chart-simple text-base" aria-hidden="true"></i>
         <span>Analytics</span>
-      </button>
-      <button type="button" id="mobNavHistory" data-view="history" class="mobile-nav-item">
-        <i class="fa-solid fa-receipt text-base" aria-hidden="true"></i>
-        <span>Passbook</span>
       </button>
     </div>
   </nav>
@@ -790,7 +932,6 @@
 
       <!-- SIGN IN PANEL -->
       <div id="authLoginPanel" class="space-y-4">
-        <!-- Password vs Email OTP Toggle -->
         <div class="flex items-center justify-between gap-2 text-xs">
           <span class="font-semibold" style="color: var(--text-muted);">Sign in method</span>
           <div class="ledger-subtle p-0.5 rounded-lg flex items-center gap-1">
@@ -810,7 +951,6 @@
             <input type="password" id="loginPassword" placeholder="Minimum 6 characters" class="ledger-input">
           </div>
 
-          <!-- Login OTP Step (shown after code requested) -->
           <div id="loginOtpSection" class="hidden space-y-3">
             <div>
               <span class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">6-Digit Sign-In Code</span>
@@ -834,13 +974,13 @@
               <span id="loginSubmitText">Sign In</span>
             </button>
             <button type="button" id="continueGuestBtn" class="tactile-press w-full min-h-[44px] rounded-xl text-xs font-semibold ledger-subtle" style="color: var(--text-secondary);">
-              Continue as Guest
+              Continue in Sandbox
             </button>
           </div>
         </form>
       </div>
 
-      <!-- CREATE ACCOUNT PANEL (with 2-step OTP Verification) -->
+      <!-- CREATE ACCOUNT PANEL -->
       <div id="authSignupPanel" class="hidden space-y-4">
         <form id="signupForm" class="space-y-3.5">
           <div id="signupStep1Fields" class="space-y-3.5">
@@ -925,7 +1065,7 @@
     </div>
   </div>
 
-  <!-- Toast Notification Container (positioned above mobile bottom nav) -->
+  <!-- Toast Notification Container -->
   <div id="toastContainer" aria-live="polite" class="fixed bottom-20 sm:bottom-5 right-3 left-3 sm:left-auto sm:w-80 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- Footer -->
