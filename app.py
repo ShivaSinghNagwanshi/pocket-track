@@ -21,7 +21,7 @@ if hasattr(sys.stdout, "reconfigure"):
 # Load environment variables
 load_dotenv()
 
-app = Flask(__name__, template_folder="templates", static_folder="static")
+app = Flask(__name__, template_folder="templates", static_folder="public", static_url_path="")
 
 # Database Configuration
 DATABASE_URL = os.getenv("DATABASE_URL")
