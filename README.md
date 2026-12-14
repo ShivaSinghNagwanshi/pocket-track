@@ -1,88 +1,125 @@
-# 🎓 PocketTrack — Student Multi-Account Expense Tracker
+# PocketTrack
 
-A modern cloud-connected student expense tracker with dual **UPI & Cash** account tracking, pocket money management, visual analytics, **MongoDB Atlas** permanent database persistence, and **Progressive Web App (PWA)** install capability.
-
----
-
-## 📱 Installable App (PWA)
-
-PocketTrack can be installed directly as a standalone app on your mobile phone and PC without needing the Play Store or App Store:
-
-- **Android (Chrome)**: Tap the green **"Install App"** button in the top navigation bar or tap Chrome menu `⋮` > **"Install app"** / **"Add to Home screen"**.
-- **iPhone / iPad (Safari)**: Tap the **Share** icon (`⎋`) at the bottom of Safari, scroll down and tap **"Add to Home Screen"** (`⊞`).
-- **Windows / Mac (Edge / Chrome)**: Click the **"Install App"** button or the install icon in your browser address bar. PocketTrack will run in its own dedicated, native desktop app window.
+A mobile-first student pocket money and multi-account expense tracker for **UPI** and **Cash** balances, backed by **Neon Serverless Postgres**, **Resend** email OTP verification, and an installable **Progressive Web App (PWA)** shell deployed on **Vercel**.
 
 ---
 
-## 🚀 Features
+## Core Capabilities
 
-- **Multi-Account Dashboard**:
-  - Live balances for **UPI** (GPay / PhonePe / Paytm) and **Cash in Pocket**.
-  - **Total Pocket Money Received** vs. **Total Spent** calculation.
-  - Budget velocity progress meter & remaining balance warning.
-- **Transaction Management**:
-  - Log expenses or incoming pocket money.
-  - Dedicated student categories (*Food & Canteen, College & Academics, Transport & Metro, Entertainment & Hangouts, Online Shopping, Recharge & Bills, Hostel & Rent, etc.*).
-  - Quick **ATM Cash Withdrawal / Transfer** between UPI and Cash.
-- **Permanent Cloud Database**:
-  - Persistent real-time storage powered by **MongoDB Atlas**.
-  - String UUID indexing for high reliability and zero ID cast conflicts.
-  - Automatic connection pooling designed for both local servers and serverless Edge deployments.
-- **Visual Analytics**:
-  - Interactive **Chart.js** category breakdown donut & bar chart.
-  - Center metric displaying total spent across accounts.
-  - Ranked category spending leaderboard with progress bars.
+- **Dual Wallet Tracking (UPI & Cash)**: Separate live balances for digital UPI payments and physical cash, plus total pocket money received, total spent, and remaining allowance.
+- **Internal Account Transfers**: Move funds between UPI and Cash (such as ATM withdrawals) without distorting total income or expense metrics.
+- **Resend Email OTP Authentication**:
+  - Account signup and passwordless sign-in verified via 6-digit email OTP codes delivered through [Resend](https://resend.com).
+  - OTPs are hashed with SHA-256 + per-code random salt, expire after 10 minutes, enforce a 30-second resend cooldown, and lock after 5 failed attempts.
+  - Strictly user-scoped API routes protected by JWT (`Authorization: Bearer <token>`).
+- **Neon Serverless Postgres Persistence**:
+  - Relational schema (`users`, `transactions`, `otp_codes`) with foreign keys and query indexes in [db/schema.sql](db/schema.sql).
+  - Automatic idempotent schema initialization on startup via [db/index.js](db/index.js), with a local in-memory demo fallback when `DATABASE_URL` is unset.
+- **Mobile-First Responsive UI & PWA**:
+  - Fixed bottom navigation bar on mobile (`<640px`) with safe-area padding (`env(safe-area-inset-bottom)`) and `44x44px` minimum tap targets, reflowing to a top navigation bar on tablet and desktop.
+  - Light and dark themes, interactive Chart.js category analytics, CSV passbook export, and offline-capable service worker ([public/sw.js](public/sw.js)).
 
 ---
 
-## ☁️ Cloud Deployment: Vercel (No Render)
+## Architecture & Project Layout
 
-Instead of Render (which suffers from 50+ second free tier cold-start delays and sleep timeouts), PocketTrack is configured for **Vercel** with instant sub-second responses and automated GitHub deployments:
-
-### Step 1: Push Local Code to GitHub
-```bash
-git add .
-git commit -m "Configure PocketTrack as installable PWA with permanent MongoDB Atlas and Vercel deployment"
-git push origin main
+```text
+pocket-track/
+├── api/
+│   └── index.js            # Vercel serverless entry point exporting Express app
+├── db/
+│   ├── index.js            # Neon Serverless Postgres pool, query helper, ensureSchema()
+│   └── schema.sql          # PostgreSQL tables (users, transactions, otp_codes) & indexes
+├── services/
+│   ├── email.js            # Resend email sender (with console fallback in local dev)
+│   └── otpStore.js         # 6-digit OTP generation, hashing, cooldown & verification
+├── public/
+│   ├── index.html          # Mobile-first SPA shell (Home, Record, Transfer, Analytics, Passbook, Settings)
+│   ├── style.css           # Design tokens, light/dark themes, responsive layout, motion rules
+│   ├── app.js              # Client controller, OTP modal flow, animated counters, charts
+│   ├── manifest.json       # PWA manifest
+│   └── sw.js               # Service worker caching shell & static assets
+├── server.js               # Express API server & static host
+├── vercel.json             # Vercel routing (/api/* -> api/index.js, /* -> public/*)
+├── .env.example            # Environment variable template
+└── package.json            # Node.js dependencies and scripts
 ```
 
-### Step 2: Deploy on Vercel (100% Free)
-1. Go to [vercel.com](https://vercel.com) and log in with your **GitHub** account.
-2. Click **"Add New..."** > **"Project"**.
-3. Select your repository: **`prince2302-droid/pocket-track`** and click **Import**.
-4. In the **Environment Variables** section, add:
-   - **Key**: `MONGODB_URI`
-   - **Value**: `mongodb+srv://princeshrivastva12_db_user:J2s0B8tzds9FEYTS@cluster0.gbkxsey.mongodb.net/student_expenses?retryWrites=true&w=majority&appName=Cluster0`
-5. Click **"Deploy"**.
-
-Your app is now live with an HTTPS link, permanent MongoDB database persistence, and installable on all devices!
+> **Note:** An earlier Python/Flask prototype ([app.py](app.py) and [requirements.txt](requirements.txt)) remains in the repository for reference; the active production application runs on Node.js/Express via [server.js](server.js) and [api/index.js](api/index.js).
 
 ---
 
-## 🛠️ Local Development
+## Local Development
 
-### 1. Install Dependencies
+### 1. Prerequisites
+
+- **Node.js** v18+ (tested on Node v24) and **npm**
+- A **Neon** PostgreSQL database (optional for local testing; the server falls back to in-memory storage if `DATABASE_URL` is omitted)
+- A **Resend** API key (optional for local testing; OTP codes print to the server terminal when `RESEND_API_KEY` is omitted)
+
+### 2. Install Dependencies
+
 ```bash
 npm install
 ```
 
-### 2. Configure Environment
-Your `.env` file contains your permanent MongoDB Atlas URI:
+### 3. Configure Environment Variables
+
+Copy [.env.example](.env.example) to `.env` and fill in your values:
+
 ```env
 PORT=5000
-MONGODB_URI=mongodb+srv://princeshrivastva12_db_user:J2s0B8tzds9FEYTS@cluster0.gbkxsey.mongodb.net/student_expenses?retryWrites=true&w=majority&appName=Cluster0
+DATABASE_URL=postgresql://<user>:<password>@<host>.neon.tech/<dbname>?sslmode=require
+JWT_SECRET=replace_with_a_long_random_secret_string
+RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+RESEND_FROM_EMAIL=PocketTrack <onboarding@resend.dev>
 ```
 
-> **Note on MongoDB Atlas Network Access**:
-> In [MongoDB Atlas](https://cloud.mongodb.com/) > **Network Access**, ensure `0.0.0.0/0` is allowed so both your computer and cloud servers can access the database.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `PORT` | No (default `5000`) | Local Express server port |
+| `DATABASE_URL` | For persistence | Neon Postgres connection string; tables are created automatically on first request |
+| `JWT_SECRET` | Yes in production | Secret key used to sign and verify 30-day session JWTs |
+| `RESEND_API_KEY` | For live email | Resend API key for sending 6-digit verification codes |
+| `RESEND_FROM_EMAIL` | No | Verified sender address in Resend (defaults to `PocketTrack <onboarding@resend.dev>`) |
 
-### 3. Start the Server
+### 4. Start the Server
+
 ```bash
+# Production mode
 npm start
-```
-Or for development with auto-reload:
-```bash
+
+# Development mode with auto-reload
 npm run dev
 ```
 
-Visit **`http://localhost:5000`** in your browser.
+Open `http://localhost:5000` in your browser.
+
+---
+
+## API Overview
+
+All transaction endpoints require a valid `Authorization: Bearer <token>` header.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/status` | Reports active storage engine (`Neon Postgres` or `Local Demo Mode`) |
+| `POST` | `/api/auth/request-otp` | Sends a 6-digit OTP (`purpose`: `signup` or `login`); also aliased at `/api/auth/send-otp` |
+| `POST` | `/api/auth/verify-otp` | Validates a 6-digit OTP before account creation |
+| `POST` | `/api/auth/signup` | Verifies signup OTP, hashes password with bcrypt, creates user, returns JWT |
+| `POST` | `/api/auth/login` | Authenticates with `{ email, password }` or `{ email, otp }`, returns JWT |
+| `GET` | `/api/auth/me` | Returns the authenticated user profile |
+| `PUT` | `/api/auth/profile` | Updates user display name and default currency symbol |
+| `GET` | `/api/transactions` | Lists user-scoped transactions (filterable by `account`, `type`, `category`) + live summary |
+| `POST` | `/api/transactions` | Creates an `income` or `expense` transaction and returns updated balances |
+| `POST` | `/api/transactions/transfer` | Transfers an amount between `UPI` and `Cash` without affecting total pocket money or spend |
+| `DELETE` | `/api/transactions/:id` | Deletes a transaction owned by the authenticated user |
+
+---
+
+## Deploying to Vercel
+
+1. Push your repository to GitHub.
+2. Import the repository in [Vercel](https://vercel.com). Routing is pre-configured in [vercel.json](vercel.json).
+3. Add `DATABASE_URL`, `JWT_SECRET`, `RESEND_API_KEY`, and `RESEND_FROM_EMAIL` in **Project Settings > Environment Variables**.
+4. Deploy. On the first API request, [db/index.js](db/index.js) initializes the schema from [db/schema.sql](db/schema.sql) automatically.
