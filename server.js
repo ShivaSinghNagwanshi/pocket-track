@@ -63,6 +63,9 @@ app.use(async (req, res, next) => {
 // In-memory fallback stores when DATABASE_URL is not configured
 const localUsers = new Map(); // id -> user
 const localTransactions = []; // array of tx objects
+const localIous = [];
+const localGoals = [];
+const localRecurring = [];
 
 function generateToken(id) {
   return jwt.sign({ id }, JWT_SECRET, { expiresIn: '30d' });
@@ -640,6 +643,62 @@ app.post('/api/transactions/transfer', requireAuth, async (req, res) => {
   }
 });
 
+app.put('/api/transactions/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+    const { title, amount, type, account, category, date, notes } = req.body || {};
+
+    if (!title || !amount || !category) {
+      return res.status(400).json({ success: false, error: 'Please provide Title, Amount, and Category.' });
+    }
+    const numAmount = parseFloat(parseFloat(amount).toFixed(2));
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      return res.status(400).json({ success: false, error: 'Amount must be greater than zero.' });
+    }
+    const txType = ['income', 'expense', 'transfer'].includes(type) ? type : 'expense';
+    const txAccount = account === 'Cash' ? 'Cash' : 'UPI';
+    const parsedDate = date ? new Date(date) : new Date();
+    const validDate = isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
+
+    if (dbReady) {
+      const updated = await query(
+        `UPDATE transactions
+         SET title = $1, amount = $2, type = $3, account = $4, category = $5, date = $6, notes = $7
+         WHERE id = $8 AND user_id = $9
+         RETURNING *`,
+        [title.trim(), numAmount, txType, txAccount, category.trim(), validDate.toISOString(), notes ? String(notes).trim() : '', id, userId]
+      );
+      if (updated.rows.length === 0) {
+        return res.status(404).json({ success: false, error: 'Transaction not found.' });
+      }
+      const allRes = await query('SELECT * FROM transactions WHERE user_id = $1', [userId]);
+      return res.json({
+        success: true,
+        transaction: formatTransaction(updated.rows[0]),
+        summary: calculateSummary(allRes.rows.map(formatTransaction))
+      });
+    }
+
+    const tx = localTransactions.find((t) => (t.id === id || t._id === id) && t.userId === userId);
+    if (!tx) {
+      return res.status(404).json({ success: false, error: 'Transaction not found.' });
+    }
+    tx.title = title.trim();
+    tx.amount = numAmount;
+    tx.type = txType;
+    tx.account = txAccount;
+    tx.category = category.trim();
+    tx.date = validDate.toISOString();
+    tx.notes = notes ? String(notes).trim() : '';
+
+    const userAll = localTransactions.filter((t) => t.userId === userId);
+    return res.json({ success: true, transaction: tx, summary: calculateSummary(userAll) });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: 'Failed to update transaction.' });
+  }
+});
+
 app.delete('/api/transactions/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
@@ -667,6 +726,415 @@ app.delete('/api/transactions/:id', requireAuth, async (req, res) => {
     return res.json({ success: true, message: 'Transaction deleted successfully.', summary: calculateSummary(userAll) });
   } catch (error) {
     return res.status(500).json({ success: false, error: 'Failed to delete transaction.' });
+  }
+});
+
+// ==========================================
+// 3. FRIENDS IOU / SPLIT TRACKER ROUTES
+// ==========================================
+
+app.get('/api/ious', requireAuth, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    if (dbReady) {
+      const result = await query(
+        'SELECT * FROM ious WHERE user_id = $1 ORDER BY settled ASC, created_at DESC',
+        [userId]
+      );
+      return res.json({
+        success: true,
+        ious: result.rows.map((r) => ({ ...r, amount: Number(r.amount) }))
+      });
+    }
+    const items = localIous
+      .filter((i) => i.user_id === userId)
+      .sort((a, b) => Number(a.settled) - Number(b.settled) || new Date(b.created_at) - new Date(a.created_at));
+    return res.json({ success: true, ious: items });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to load IOUs.' });
+  }
+});
+
+app.post('/api/ious', requireAuth, async (req, res) => {
+  try {
+    const { person_name, amount, direction, note } = req.body || {};
+    const numAmount = parseFloat(parseFloat(amount).toFixed(2));
+    if (!person_name || !Number.isFinite(numAmount) || numAmount <= 0) {
+      return res.status(400).json({ success: false, error: 'Enter a friend name and valid amount.' });
+    }
+    const dir = direction === 'i_owe' ? 'i_owe' : 'owed_to_me';
+    const id = crypto.randomUUID();
+    const userId = req.user.id;
+
+    if (dbReady) {
+      const inserted = await query(
+        `INSERT INTO ious (id, user_id, person_name, amount, direction, note, settled)
+         VALUES ($1, $2, $3, $4, $5, $6, FALSE) RETURNING *`,
+        [id, userId, person_name.trim(), numAmount, dir, note ? String(note).trim() : '']
+      );
+      const row = inserted.rows[0];
+      return res.status(201).json({ success: true, iou: { ...row, amount: Number(row.amount) } });
+    }
+
+    const iou = {
+      id,
+      user_id: userId,
+      person_name: person_name.trim(),
+      amount: numAmount,
+      direction: dir,
+      note: note ? String(note).trim() : '',
+      settled: false,
+      settled_at: null,
+      created_at: new Date().toISOString()
+    };
+    localIous.unshift(iou);
+    return res.status(201).json({ success: true, iou });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to create IOU.' });
+  }
+});
+
+app.post('/api/ious/:id/settle', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { account, logTransaction = true } = req.body || {};
+    const txAccount = account === 'Cash' ? 'Cash' : 'UPI';
+    const userId = req.user.id;
+
+    let iou = null;
+    if (dbReady) {
+      const resIou = await query(
+        'UPDATE ious SET settled = TRUE, settled_at = NOW() WHERE id = $1 AND user_id = $2 RETURNING *',
+        [id, userId]
+      );
+      if (resIou.rows.length === 0) {
+        return res.status(404).json({ success: false, error: 'IOU not found.' });
+      }
+      iou = { ...resIou.rows[0], amount: Number(resIou.rows[0].amount) };
+    } else {
+      iou = localIous.find((i) => i.id === id && i.user_id === userId);
+      if (!iou) return res.status(404).json({ success: false, error: 'IOU not found.' });
+      iou.settled = true;
+      iou.settled_at = new Date().toISOString();
+    }
+
+    let createdTx = null;
+    let summary = null;
+    if (logTransaction) {
+      const txId = crypto.randomUUID();
+      const txType = iou.direction === 'owed_to_me' ? 'income' : 'expense';
+      const txTitle = iou.direction === 'owed_to_me'
+        ? `Settled by ${iou.person_name}`
+        : `Paid back ${iou.person_name}`;
+      const txCategory = txType === 'income' ? 'Other Income' : 'Other Expense';
+      const txNotes = iou.note ? `IOU settlement: ${iou.note}` : 'IOU settlement';
+
+      if (dbReady) {
+        const txRes = await query(
+          `INSERT INTO transactions (id, user_id, title, amount, type, account, from_account, to_account, category, date, notes)
+           VALUES ($1, $2, $3, $4, $5, $6, NULL, NULL, $7, NOW(), $8) RETURNING *`,
+          [txId, userId, txTitle, iou.amount, txType, txAccount, txCategory, txNotes]
+        );
+        createdTx = formatTransaction(txRes.rows[0]);
+        const allRes = await query('SELECT * FROM transactions WHERE user_id = $1', [userId]);
+        summary = calculateSummary(allRes.rows.map(formatTransaction));
+      } else {
+        createdTx = {
+          id: txId,
+          _id: txId,
+          userId,
+          title: txTitle,
+          amount: iou.amount,
+          type: txType,
+          account: txAccount,
+          from_account: null,
+          to_account: null,
+          category: txCategory,
+          date: new Date().toISOString(),
+          notes: txNotes,
+          created_at: new Date().toISOString()
+        };
+        localTransactions.unshift(createdTx);
+        summary = calculateSummary(localTransactions.filter((t) => t.userId === userId));
+      }
+    }
+
+    return res.json({ success: true, iou, transaction: createdTx, summary });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to settle IOU.' });
+  }
+});
+
+app.delete('/api/ious/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+    if (dbReady) {
+      const del = await query('DELETE FROM ious WHERE id = $1 AND user_id = $2 RETURNING id', [id, userId]);
+      if (del.rows.length === 0) return res.status(404).json({ success: false, error: 'IOU not found.' });
+      return res.json({ success: true });
+    }
+    const idx = localIous.findIndex((i) => i.id === id && i.user_id === userId);
+    if (idx === -1) return res.status(404).json({ success: false, error: 'IOU not found.' });
+    localIous.splice(idx, 1);
+    return res.json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to delete IOU.' });
+  }
+});
+
+// ==========================================
+// 4. SAVINGS GOALS ROUTES
+// ==========================================
+
+app.get('/api/goals', requireAuth, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    if (dbReady) {
+      const result = await query('SELECT * FROM savings_goals WHERE user_id = $1 ORDER BY created_at DESC', [userId]);
+      return res.json({
+        success: true,
+        goals: result.rows.map((r) => ({
+          ...r,
+          target_amount: Number(r.target_amount),
+          current_amount: Number(r.current_amount)
+        }))
+      });
+    }
+    return res.json({ success: true, goals: localGoals.filter((g) => g.user_id === userId) });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to load goals.' });
+  }
+});
+
+app.post('/api/goals', requireAuth, async (req, res) => {
+  try {
+    const { title, target_amount, current_amount = 0, target_date = null } = req.body || {};
+    const target = parseFloat(parseFloat(target_amount).toFixed(2));
+    const current = Math.max(0, parseFloat(parseFloat(current_amount || 0).toFixed(2)) || 0);
+    if (!title || !Number.isFinite(target) || target <= 0) {
+      return res.status(400).json({ success: false, error: 'Enter a goal name and valid target amount.' });
+    }
+    const id = crypto.randomUUID();
+    const userId = req.user.id;
+
+    if (dbReady) {
+      const inserted = await query(
+        `INSERT INTO savings_goals (id, user_id, title, target_amount, current_amount, target_date)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+        [id, userId, title.trim(), target, current, target_date || null]
+      );
+      const r = inserted.rows[0];
+      return res.status(201).json({
+        success: true,
+        goal: { ...r, target_amount: Number(r.target_amount), current_amount: Number(r.current_amount) }
+      });
+    }
+
+    const goal = {
+      id,
+      user_id: userId,
+      title: title.trim(),
+      target_amount: target,
+      current_amount: current,
+      target_date: target_date || null,
+      created_at: new Date().toISOString()
+    };
+    localGoals.unshift(goal);
+    return res.status(201).json({ success: true, goal });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to create goal.' });
+  }
+});
+
+app.patch('/api/goals/:id/contribute', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const add = parseFloat(parseFloat((req.body || {}).amount).toFixed(2));
+    if (!Number.isFinite(add) || add <= 0) {
+      return res.status(400).json({ success: false, error: 'Enter a valid contribution amount.' });
+    }
+    const userId = req.user.id;
+
+    if (dbReady) {
+      const updated = await query(
+        `UPDATE savings_goals SET current_amount = current_amount + $1
+         WHERE id = $2 AND user_id = $3 RETURNING *`,
+        [add, id, userId]
+      );
+      if (updated.rows.length === 0) return res.status(404).json({ success: false, error: 'Goal not found.' });
+      const r = updated.rows[0];
+      return res.json({
+        success: true,
+        goal: { ...r, target_amount: Number(r.target_amount), current_amount: Number(r.current_amount) }
+      });
+    }
+
+    const goal = localGoals.find((g) => g.id === id && g.user_id === userId);
+    if (!goal) return res.status(404).json({ success: false, error: 'Goal not found.' });
+    goal.current_amount = parseFloat((goal.current_amount + add).toFixed(2));
+    return res.json({ success: true, goal });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to contribute to goal.' });
+  }
+});
+
+app.delete('/api/goals/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+    if (dbReady) {
+      const del = await query('DELETE FROM savings_goals WHERE id = $1 AND user_id = $2 RETURNING id', [id, userId]);
+      if (del.rows.length === 0) return res.status(404).json({ success: false, error: 'Goal not found.' });
+      return res.json({ success: true });
+    }
+    const idx = localGoals.findIndex((g) => g.id === id && g.user_id === userId);
+    if (idx === -1) return res.status(404).json({ success: false, error: 'Goal not found.' });
+    localGoals.splice(idx, 1);
+    return res.json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to delete goal.' });
+  }
+});
+
+// ==========================================
+// 5. RECURRING MONTHLY BILLS ROUTES
+// ==========================================
+
+app.get('/api/recurring', requireAuth, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    if (dbReady) {
+      const result = await query('SELECT * FROM recurring_bills WHERE user_id = $1 ORDER BY due_day ASC', [userId]);
+      return res.json({
+        success: true,
+        bills: result.rows.map((r) => ({ ...r, amount: Number(r.amount) }))
+      });
+    }
+    const items = localRecurring.filter((b) => b.user_id === userId).sort((a, b) => a.due_day - b.due_day);
+    return res.json({ success: true, bills: items });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to load recurring bills.' });
+  }
+});
+
+app.post('/api/recurring', requireAuth, async (req, res) => {
+  try {
+    const { title, amount, category = 'Recharge & Bills', account = 'UPI', due_day = 1 } = req.body || {};
+    const numAmount = parseFloat(parseFloat(amount).toFixed(2));
+    const day = Math.min(31, Math.max(1, parseInt(due_day, 10) || 1));
+    const acc = account === 'Cash' ? 'Cash' : 'UPI';
+
+    if (!title || !Number.isFinite(numAmount) || numAmount <= 0) {
+      return res.status(400).json({ success: false, error: 'Enter a bill name and valid amount.' });
+    }
+    const id = crypto.randomUUID();
+    const userId = req.user.id;
+
+    if (dbReady) {
+      const inserted = await query(
+        `INSERT INTO recurring_bills (id, user_id, title, amount, category, account, due_day)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+        [id, userId, title.trim(), numAmount, String(category).trim(), acc, day]
+      );
+      const r = inserted.rows[0];
+      return res.status(201).json({ success: true, bill: { ...r, amount: Number(r.amount) } });
+    }
+
+    const bill = {
+      id,
+      user_id: userId,
+      title: title.trim(),
+      amount: numAmount,
+      category: String(category).trim(),
+      account: acc,
+      due_day: day,
+      last_paid_month: null,
+      created_at: new Date().toISOString()
+    };
+    localRecurring.push(bill);
+    return res.status(201).json({ success: true, bill });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to create recurring bill.' });
+  }
+});
+
+app.post('/api/recurring/:id/pay', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+    const now = new Date();
+    const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+    let bill = null;
+    if (dbReady) {
+      const updated = await query(
+        'UPDATE recurring_bills SET last_paid_month = $1 WHERE id = $2 AND user_id = $3 RETURNING *',
+        [monthKey, id, userId]
+      );
+      if (updated.rows.length === 0) return res.status(404).json({ success: false, error: 'Bill not found.' });
+      bill = { ...updated.rows[0], amount: Number(updated.rows[0].amount) };
+    } else {
+      bill = localRecurring.find((b) => b.id === id && b.user_id === userId);
+      if (!bill) return res.status(404).json({ success: false, error: 'Bill not found.' });
+      bill.last_paid_month = monthKey;
+    }
+
+    const txAccount = (req.body && req.body.account) === 'Cash' ? 'Cash' : (bill.account || 'UPI');
+    const txId = crypto.randomUUID();
+    let createdTx = null;
+    let summary = null;
+
+    if (dbReady) {
+      const txRes = await query(
+        `INSERT INTO transactions (id, user_id, title, amount, type, account, from_account, to_account, category, date, notes)
+         VALUES ($1, $2, $3, $4, 'expense', $5, NULL, NULL, $6, NOW(), $7) RETURNING *`,
+        [txId, userId, bill.title, bill.amount, txAccount, bill.category, `Monthly recurring bill (${monthKey})`]
+      );
+      createdTx = formatTransaction(txRes.rows[0]);
+      const allRes = await query('SELECT * FROM transactions WHERE user_id = $1', [userId]);
+      summary = calculateSummary(allRes.rows.map(formatTransaction));
+    } else {
+      createdTx = {
+        id: txId,
+        _id: txId,
+        userId,
+        title: bill.title,
+        amount: bill.amount,
+        type: 'expense',
+        account: txAccount,
+        from_account: null,
+        to_account: null,
+        category: bill.category,
+        date: new Date().toISOString(),
+        notes: `Monthly recurring bill (${monthKey})`,
+        created_at: new Date().toISOString()
+      };
+      localTransactions.unshift(createdTx);
+      summary = calculateSummary(localTransactions.filter((t) => t.userId === userId));
+    }
+
+    return res.json({ success: true, bill, transaction: createdTx, summary });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to pay recurring bill.' });
+  }
+});
+
+app.delete('/api/recurring/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+    if (dbReady) {
+      const del = await query('DELETE FROM recurring_bills WHERE id = $1 AND user_id = $2 RETURNING id', [id, userId]);
+      if (del.rows.length === 0) return res.status(404).json({ success: false, error: 'Bill not found.' });
+      return res.json({ success: true });
+    }
+    const idx = localRecurring.findIndex((b) => b.id === id && b.user_id === userId);
+    if (idx === -1) return res.status(404).json({ success: false, error: 'Bill not found.' });
+    localRecurring.splice(idx, 1);
+    return res.json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to delete recurring bill.' });
   }
 });
 

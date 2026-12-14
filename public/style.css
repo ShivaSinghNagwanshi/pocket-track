@@ -475,3 +475,32 @@ select:disabled {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   Print Statement Layout
+   ========================================================================== */
+@media print {
+  header,
+  nav,
+  footer,
+  #guestBanner,
+  #toastContainer,
+  #authModal,
+  #installModal,
+  #editTxModal,
+  button {
+    display: none !important;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #111315 !important;
+  }
+
+  .ledger-surface,
+  .ledger-subtle {
+    border: 1px solid #D1D5DB !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+  }
+}

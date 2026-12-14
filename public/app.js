@@ -55,6 +55,11 @@ class PocketTrackApp {
 
     // Data & UI State
     this.transactions = [];
+    this.ious = [];
+    this.goals = [];
+    this.bills = [];
+    this.plannerTab = 'ious';
+    this.dailyTrendChart = null;
     this.summary = {
       upiBalance: 0,
       cashBalance: 0,
@@ -105,6 +110,7 @@ class PocketTrackApp {
       dashboard: document.getElementById('viewDashboard'),
       add: document.getElementById('viewAdd'),
       transfer: document.getElementById('viewTransfer'),
+      planner: document.getElementById('viewPlanner'),
       analytics: document.getElementById('viewAnalytics'),
       history: document.getElementById('viewHistory'),
       settings: document.getElementById('viewSettings')
@@ -308,6 +314,69 @@ class PocketTrackApp {
     this.triggerNativeInstallBtn = document.getElementById('triggerNativeInstallBtn');
 
     this.toastContainer = document.getElementById('toastContainer');
+
+    // Planner Snapshot & Hub
+    this.snapOwedToMe = document.getElementById('snapOwedToMe');
+    this.snapGoalsSaved = document.getElementById('snapGoalsSaved');
+    this.snapDueBills = document.getElementById('snapDueBills');
+    this.plannerTabIous = document.getElementById('plannerTabIous');
+    this.plannerTabGoals = document.getElementById('plannerTabGoals');
+    this.plannerTabBills = document.getElementById('plannerTabBills');
+    this.plannerPanelIous = document.getElementById('plannerPanelIous');
+    this.plannerPanelGoals = document.getElementById('plannerPanelGoals');
+    this.plannerPanelBills = document.getElementById('plannerPanelBills');
+
+    this.iouOwedToMeTotal = document.getElementById('iouOwedToMeTotal');
+    this.iouIOweTotal = document.getElementById('iouIOweTotal');
+    this.iouForm = document.getElementById('iouForm');
+    this.iouPerson = document.getElementById('iouPerson');
+    this.iouAmount = document.getElementById('iouAmount');
+    this.iouDirection = document.getElementById('iouDirection');
+    this.iouNote = document.getElementById('iouNote');
+    this.iouList = document.getElementById('iouList');
+    this.iouEmptyState = document.getElementById('iouEmptyState');
+
+    this.goalForm = document.getElementById('goalForm');
+    this.goalTitle = document.getElementById('goalTitle');
+    this.goalTarget = document.getElementById('goalTarget');
+    this.goalInitial = document.getElementById('goalInitial');
+    this.goalsList = document.getElementById('goalsList');
+    this.goalsEmptyState = document.getElementById('goalsEmptyState');
+
+    this.billForm = document.getElementById('billForm');
+    this.billTitle = document.getElementById('billTitle');
+    this.billAmount = document.getElementById('billAmount');
+    this.billDueDay = document.getElementById('billDueDay');
+    this.billAccount = document.getElementById('billAccount');
+    this.billCategory = document.getElementById('billCategory');
+    this.billsList = document.getElementById('billsList');
+    this.billsEmptyState = document.getElementById('billsEmptyState');
+
+    // Daily Trend Chart
+    this.dailyTrendCanvas = document.getElementById('dailyTrendChart');
+    this.sevenDayTotalBadge = document.getElementById('sevenDayTotalBadge');
+
+    // Settings Backup & Print
+    this.exportJsonBtn = document.getElementById('exportJsonBtn');
+    this.importJsonBtn = document.getElementById('importJsonBtn');
+    this.importJsonInput = document.getElementById('importJsonInput');
+    this.printStatementBtn = document.getElementById('printStatementBtn');
+
+    // Edit Transaction Modal
+    this.editTxModal = document.getElementById('editTxModal');
+    this.editTxModalContent = document.getElementById('editTxModalContent');
+    this.closeEditTxModalBtn = document.getElementById('closeEditTxModalBtn');
+    this.cancelEditTxBtn = document.getElementById('cancelEditTxBtn');
+    this.editTxForm = document.getElementById('editTxForm');
+    this.editTxId = document.getElementById('editTxId');
+    this.editTxTitle = document.getElementById('editTxTitle');
+    this.editTxAmount = document.getElementById('editTxAmount');
+    this.editTxType = document.getElementById('editTxType');
+    this.editTxAccount = document.getElementById('editTxAccount');
+    this.editTxCategory = document.getElementById('editTxCategory');
+    this.editTxDate = document.getElementById('editTxDate');
+    this.editTxNotes = document.getElementById('editTxNotes');
+    this.saveEditTxBtn = document.getElementById('saveEditTxBtn');
   }
 
   bindEvents() {
@@ -550,6 +619,46 @@ class PocketTrackApp {
     if (this.closeInstallModalBtn) this.closeInstallModalBtn.addEventListener('click', () => this.closeInstallModal());
     if (this.dismissInstallModalBtn) this.dismissInstallModalBtn.addEventListener('click', () => this.closeInstallModal());
 
+    // Planner Snapshot Jumps & Tabs
+    document.querySelectorAll('.planner-jump-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.switchView('planner', { tab: btn.dataset.plannerTab || 'ious' });
+      });
+    });
+    if (this.plannerTabIous) this.plannerTabIous.addEventListener('click', () => this.setPlannerTab('ious'));
+    if (this.plannerTabGoals) this.plannerTabGoals.addEventListener('click', () => this.setPlannerTab('goals'));
+    if (this.plannerTabBills) this.plannerTabBills.addEventListener('click', () => this.setPlannerTab('bills'));
+
+    if (this.iouForm) this.iouForm.addEventListener('submit', (e) => this.handleIouSubmit(e));
+    if (this.goalForm) this.goalForm.addEventListener('submit', (e) => this.handleGoalSubmit(e));
+    if (this.billForm) this.billForm.addEventListener('submit', (e) => this.handleBillSubmit(e));
+
+    // Backup & Print
+    if (this.exportJsonBtn) this.exportJsonBtn.addEventListener('click', () => this.exportJsonBackup());
+    if (this.importJsonBtn && this.importJsonInput) {
+      this.importJsonBtn.addEventListener('click', () => this.importJsonInput.click());
+      this.importJsonInput.addEventListener('change', (e) => this.importJsonBackup(e));
+    }
+    if (this.printStatementBtn) {
+      this.printStatementBtn.addEventListener('click', () => {
+        this.switchView('history');
+        setTimeout(() => window.print(), 180);
+      });
+    }
+
+    // Edit Transaction Modal
+    if (this.closeEditTxModalBtn) this.closeEditTxModalBtn.addEventListener('click', () => this.closeEditModal());
+    if (this.cancelEditTxBtn) this.cancelEditTxBtn.addEventListener('click', () => this.closeEditModal());
+    if (this.editTxModal) {
+      this.editTxModal.addEventListener('click', (e) => {
+        if (e.target === this.editTxModal) this.closeEditModal();
+      });
+    }
+    if (this.editTxType) {
+      this.editTxType.addEventListener('change', () => this.populateEditCategories(this.editTxType.value));
+    }
+    if (this.editTxForm) this.editTxForm.addEventListener('submit', (e) => this.handleEditSubmit(e));
+
     // Keyboard Shortcuts
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
@@ -565,6 +674,7 @@ class PocketTrackApp {
       } else if (e.key === 'Escape') {
         if (this.authModal && !this.authModal.classList.contains('hidden')) this.closeAuthModal();
         if (this.installModal && !this.installModal.classList.contains('hidden')) this.closeInstallModal();
+        if (this.editTxModal && !this.editTxModal.classList.contains('hidden')) this.closeEditModal();
       }
     });
   }
@@ -594,8 +704,12 @@ class PocketTrackApp {
     if (viewName === 'add' && options.type) {
       this.setType(options.type);
     }
+    if (viewName === 'planner' && options.tab) {
+      this.setPlannerTab(options.tab);
+    }
     if (viewName === 'analytics') {
       this.renderChart();
+      this.renderDailyTrendChart();
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -668,6 +782,18 @@ class PocketTrackApp {
       { id: 'sb-6', title: 'Lab Printout & Binding', amount: 60, type: 'expense', account: 'Cash', category: 'College & Academics', date: dayStr(0), notes: 'Practical file' }
     ];
     this.saveSandboxTransactions(samples);
+    localStorage.setItem('pt_sandbox_ious', JSON.stringify([
+      { id: 'iou-1', person_name: 'Rohan', amount: 140, direction: 'owed_to_me', note: 'Canteen lunch split', settled: false, created_at: dayStr(1) },
+      { id: 'iou-2', person_name: 'Aditi', amount: 90, direction: 'i_owe', note: 'Auto rickshaw share', settled: false, created_at: dayStr(2) }
+    ]));
+    localStorage.setItem('pt_sandbox_goals', JSON.stringify([
+      { id: 'goal-1', title: 'Semester Goa Trip', target_amount: 8000, current_amount: 2400, created_at: dayStr(5) },
+      { id: 'goal-2', title: 'Wireless Earbuds', target_amount: 2500, current_amount: 1000, created_at: dayStr(3) }
+    ]));
+    localStorage.setItem('pt_sandbox_recurring', JSON.stringify([
+      { id: 'bill-1', title: 'Jio 5G Prepaid Plan', amount: 299, category: 'Recharge & Bills', account: 'UPI', due_day: 5, last_paid_month: null },
+      { id: 'bill-2', title: 'Hostel Wi-Fi Share', amount: 450, category: 'Hostel & Rent', account: 'UPI', due_day: 10, last_paid_month: null }
+    ]));
     if (!this.getMonthlyBudgetCap()) {
       this.saveMonthlyBudgetCap(4500);
     }
@@ -677,6 +803,9 @@ class PocketTrackApp {
 
   clearSandbox() {
     localStorage.removeItem('pt_sandbox_tx');
+    localStorage.removeItem('pt_sandbox_ious');
+    localStorage.removeItem('pt_sandbox_goals');
+    localStorage.removeItem('pt_sandbox_recurring');
     if (!this.token) {
       this.fetchTransactions();
       this.showToast('Guest sandbox cleared.', 'info');
@@ -835,6 +964,7 @@ class PocketTrackApp {
       const localList = this.getSandboxTransactions();
       this.transactions = localList;
       this.summary = this.computeSummaryClient(localList);
+      await this.fetchPlannerData();
       this.setDataStatus('ready');
       this.render();
       return;
@@ -857,10 +987,33 @@ class PocketTrackApp {
       }
       this.transactions = data.transactions || [];
       this.summary = data.summary || this.summary;
+      await this.fetchPlannerData();
       this.setDataStatus('ready');
       this.render();
     } catch (err) {
       this.setDataStatus('error', err.message || 'Could not reach the server.');
+    }
+  }
+
+  async fetchPlannerData() {
+    if (!this.token) {
+      this.ious = this.safeParseJSON(localStorage.getItem('pt_sandbox_ious')) || [];
+      this.goals = this.safeParseJSON(localStorage.getItem('pt_sandbox_goals')) || [];
+      this.bills = this.safeParseJSON(localStorage.getItem('pt_sandbox_recurring')) || [];
+      return;
+    }
+    try {
+      const [iouRes, goalRes, billRes] = await Promise.all([
+        fetch('/api/ious', { headers: this.getAuthHeaders() }),
+        fetch('/api/goals', { headers: this.getAuthHeaders() }),
+        fetch('/api/recurring', { headers: this.getAuthHeaders() })
+      ]);
+      const [iouData, goalData, billData] = await Promise.all([iouRes.json(), goalRes.json(), billRes.json()]);
+      this.ious = iouData.ious || [];
+      this.goals = goalData.goals || [];
+      this.bills = billData.bills || [];
+    } catch {
+      // Keep existing planner data if offline
     }
   }
 
@@ -1013,6 +1166,8 @@ class PocketTrackApp {
   }
 
   async deleteTransaction(id, rowEl = null) {
+    const deletedCopy = this.transactions.find((t) => t._id === id || t.id === id);
+
     if (!this.token) {
       if (rowEl) rowEl.classList.add('row-exit');
       setTimeout(() => {
@@ -1021,7 +1176,17 @@ class PocketTrackApp {
         this.transactions = list;
         this.summary = this.computeSummaryClient(list);
         this.render();
-        this.showToast('Entry removed from sandbox.', 'info');
+        this.showToast('Entry removed.', 'info', deletedCopy ? {
+          actionLabel: 'Undo',
+          onAction: () => {
+            const restored = [deletedCopy, ...this.getSandboxTransactions()];
+            this.saveSandboxTransactions(restored);
+            this.transactions = restored;
+            this.summary = this.computeSummaryClient(restored);
+            this.render();
+            this.showToast('Entry restored.', 'success');
+          }
+        } : null);
       }, rowEl ? 160 : 0);
       return;
     }
@@ -1040,10 +1205,135 @@ class PocketTrackApp {
         this.transactions = this.transactions.filter((t) => t._id !== id && t.id !== id);
         this.summary = data.summary;
         this.render();
-        this.showToast('Transaction deleted.', 'info');
+        this.showToast('Transaction deleted.', 'info', deletedCopy && deletedCopy.type !== 'transfer' ? {
+          actionLabel: 'Undo',
+          onAction: async () => {
+            const restoreRes = await fetch('/api/transactions', {
+              method: 'POST',
+              headers: this.getAuthHeaders(),
+              body: JSON.stringify({
+                title: deletedCopy.title,
+                amount: deletedCopy.amount,
+                type: deletedCopy.type,
+                account: deletedCopy.account || 'UPI',
+                category: deletedCopy.category,
+                date: deletedCopy.date,
+                notes: deletedCopy.notes || ''
+              })
+            });
+            const restoreData = await restoreRes.json();
+            if (restoreRes.ok && restoreData.success) {
+              this.transactions.unshift(restoreData.transaction);
+              this.summary = restoreData.summary;
+              this.render();
+              this.showToast('Transaction restored.', 'success');
+            }
+          }
+        } : null);
       }, rowEl ? 160 : 0);
     } catch (err) {
       this.showToast(err.message || 'Error deleting transaction.', 'error');
+    }
+  }
+
+  // ==========================================
+  // EDIT TRANSACTION MODAL
+  // ==========================================
+  populateEditCategories(type, selected = null) {
+    if (!this.editTxCategory) return;
+    const list = CATEGORIES[type] || CATEGORIES.expense;
+    this.editTxCategory.innerHTML = list.map((c) => `<option value="${this.escapeHTML(c.id)}">${this.escapeHTML(c.id)}</option>`).join('');
+    if (selected) this.editTxCategory.value = selected;
+  }
+
+  openEditModal(id) {
+    const tx = this.transactions.find((t) => (t._id || t.id) === id);
+    if (!tx || !this.editTxModal) return;
+    if (tx.type === 'transfer') {
+      this.showToast('Transfers cannot be edited inline. Delete and recreate if needed.', 'info');
+      return;
+    }
+    this.lastFocusedElement = document.activeElement;
+    this.editTxId.value = tx._id || tx.id;
+    this.editTxTitle.value = tx.title || '';
+    this.editTxAmount.value = tx.amount || '';
+    this.editTxType.value = tx.type === 'income' ? 'income' : 'expense';
+    this.editTxAccount.value = tx.account === 'Cash' ? 'Cash' : 'UPI';
+    this.populateEditCategories(this.editTxType.value, tx.category);
+    this.editTxDate.value = tx.date ? new Date(tx.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+    this.editTxNotes.value = tx.notes || '';
+
+    this.editTxModal.classList.remove('hidden');
+    requestAnimationFrame(() => {
+      this.editTxModalContent.classList.remove('scale-95', 'opacity-0');
+      this.editTxModalContent.classList.add('scale-100', 'opacity-100');
+    });
+    if (this.editTxTitle) this.editTxTitle.focus();
+  }
+
+  closeEditModal() {
+    if (!this.editTxModal) return;
+    this.editTxModalContent.classList.remove('scale-100', 'opacity-100');
+    this.editTxModalContent.classList.add('scale-95', 'opacity-0');
+    setTimeout(() => {
+      this.editTxModal.classList.add('hidden');
+      if (this.lastFocusedElement && typeof this.lastFocusedElement.focus === 'function') {
+        this.lastFocusedElement.focus();
+      }
+    }, 150);
+  }
+
+  async handleEditSubmit(e) {
+    e.preventDefault();
+    const id = this.editTxId.value;
+    const payload = {
+      title: this.editTxTitle.value.trim(),
+      amount: parseFloat(this.editTxAmount.value),
+      type: this.editTxType.value,
+      account: this.editTxAccount.value,
+      category: this.editTxCategory.value,
+      date: this.editTxDate.value || new Date().toISOString().split('T')[0],
+      notes: this.editTxNotes.value.trim()
+    };
+
+    if (!payload.title || !Number.isFinite(payload.amount) || payload.amount <= 0) {
+      this.showToast('Enter a valid title and positive amount.', 'error');
+      return;
+    }
+
+    if (!this.token) {
+      const list = this.getSandboxTransactions();
+      const target = list.find((t) => t.id === id || t._id === id);
+      if (!target) return;
+      Object.assign(target, payload, { date: new Date(payload.date).toISOString() });
+      this.saveSandboxTransactions(list);
+      this.transactions = list;
+      this.summary = this.computeSummaryClient(list);
+      this.closeEditModal();
+      this.render();
+      this.showToast('Transaction updated.', 'success');
+      return;
+    }
+
+    this.setButtonLoading(this.saveEditTxBtn, true, 'Saving...');
+    try {
+      const res = await fetch(`/api/transactions/${id}`, {
+        method: 'PUT',
+        headers: this.getAuthHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'Update failed.');
+      const idx = this.transactions.findIndex((t) => (t._id || t.id) === id);
+      if (idx !== -1) this.transactions[idx] = data.transaction;
+      this.summary = data.summary;
+      this.closeEditModal();
+      this.render();
+      this.showToast('Transaction updated.', 'success');
+    } catch (err) {
+      this.showToast(err.message || 'Could not update transaction.', 'error');
+    } finally {
+      this.setButtonLoading(this.saveEditTxBtn, false, 'Save Changes');
     }
   }
 
@@ -1580,9 +1870,12 @@ class PocketTrackApp {
   render() {
     this.renderHomeBalances();
     this.renderBudgetCard();
+    this.renderPlannerSnapshot();
     this.renderHomeRecentActivity();
+    this.renderPlanner();
     this.renderHistoryList();
     this.renderChart();
+    this.renderDailyTrendChart();
   }
 
   formatCurrency(amount) {
@@ -1852,8 +2145,9 @@ class PocketTrackApp {
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center gap-1 shrink-0">
           <span class="text-sm sm:text-base font-bold tabular-mono mr-1" style="color: ${amountColor};">${amountPrefix}${this.formatCurrency(t.amount)}</span>
+          ${!isTransfer ? `<button type="button" onclick="window.app.openEditModal('${this.escapeHTML(id)}')" aria-label="Edit ${this.escapeHTML(t.title)}" title="Edit entry" class="tactile-press w-10 h-10 rounded-xl flex items-center justify-center ledger-subtle" style="color: var(--text-muted);"><i class="fa-solid fa-pen text-xs" aria-hidden="true"></i></button>` : ''}
           <button type="button" onclick="window.app.repeatTransaction('${this.escapeHTML(id)}')" aria-label="Repeat ${this.escapeHTML(t.title)}" title="Repeat entry" class="tactile-press w-10 h-10 rounded-xl flex items-center justify-center ledger-subtle" style="color: var(--text-muted);">
             <i class="fa-solid fa-rotate-right text-xs" aria-hidden="true"></i>
           </button>
@@ -2255,10 +2549,10 @@ class PocketTrackApp {
       .replace(/'/g, '&#39;');
   }
 
-  showToast(message, type = 'info') {
+  showToast(message, type = 'info', action = null) {
     if (!this.toastContainer) return;
     const toast = document.createElement('div');
-    toast.className = 'toast-item pointer-events-auto';
+    toast.className = 'toast-item pointer-events-auto justify-between';
     const colorMap = {
       success: 'var(--cash)',
       error: 'var(--expense)',
@@ -2271,15 +2565,556 @@ class PocketTrackApp {
     };
 
     toast.innerHTML = `
-      <i class="fa-solid ${iconMap[type] || iconMap.info}" style="color: ${colorMap[type] || colorMap.info};" aria-hidden="true"></i>
-      <span>${this.escapeHTML(message)}</span>
+      <span class="flex items-center gap-2 min-w-0">
+        <i class="fa-solid ${iconMap[type] || iconMap.info} shrink-0" style="color: ${colorMap[type] || colorMap.info};" aria-hidden="true"></i>
+        <span class="truncate">${this.escapeHTML(message)}</span>
+      </span>
     `;
+    if (action && action.actionLabel && typeof action.onAction === 'function') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ml-2 px-2.5 py-1 rounded-lg text-xs font-bold shrink-0';
+      btn.style.backgroundColor = 'var(--accent-subtle)';
+      btn.style.color = 'var(--accent-text)';
+      btn.textContent = action.actionLabel;
+      btn.addEventListener('click', () => {
+        action.onAction();
+        toast.remove();
+      });
+      toast.appendChild(btn);
+    }
+
     this.toastContainer.appendChild(toast);
 
     setTimeout(() => {
+      if (!toast.isConnected) return;
       toast.classList.add('toast-exit');
       setTimeout(() => toast.remove(), 200);
-    }, 3200);
+    }, action ? 5200 : 3200);
+  }
+
+  // ==========================================
+  // PLANNER HUB: IOUS, GOALS, RECURRING BILLS
+  // ==========================================
+  setPlannerTab(tab) {
+    this.plannerTab = tab;
+    const tabs = { ious: this.plannerTabIous, goals: this.plannerTabGoals, bills: this.plannerTabBills };
+    const panels = { ious: this.plannerPanelIous, goals: this.plannerPanelGoals, bills: this.plannerPanelBills };
+    Object.entries(tabs).forEach(([k, btn]) => {
+      if (!btn) return;
+      const active = k === tab;
+      btn.classList.toggle('ledger-surface', active);
+      btn.classList.toggle('font-bold', active);
+      btn.setAttribute('aria-selected', String(active));
+      btn.style.color = active ? 'var(--text-primary)' : 'var(--text-muted)';
+    });
+    Object.entries(panels).forEach(([k, panel]) => {
+      if (panel) panel.classList.toggle('hidden', k !== tab);
+    });
+  }
+
+  getCurrentMonthKey() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  renderPlannerSnapshot() {
+    const openIous = this.ious.filter((i) => !i.settled);
+    const owedToMe = openIous.filter((i) => i.direction === 'owed_to_me').reduce((s, i) => s + Number(i.amount), 0);
+    const iOwe = openIous.filter((i) => i.direction === 'i_owe').reduce((s, i) => s + Number(i.amount), 0);
+
+    if (this.snapOwedToMe) {
+      if (owedToMe > 0) this.snapOwedToMe.textContent = `+${this.formatCurrency(owedToMe)} owed`;
+      else if (iOwe > 0) this.snapOwedToMe.textContent = `Owe ${this.formatCurrency(iOwe)}`;
+      else this.snapOwedToMe.textContent = 'All settled';
+    }
+
+    const totalSaved = this.goals.reduce((s, g) => s + Number(g.current_amount || 0), 0);
+    if (this.snapGoalsSaved) {
+      this.snapGoalsSaved.textContent = this.goals.length > 0 ? `${this.formatCurrency(totalSaved)} saved` : 'No goals yet';
+    }
+
+    const monthKey = this.getCurrentMonthKey();
+    const dueBills = this.bills.filter((b) => b.last_paid_month !== monthKey);
+    if (this.snapDueBills) {
+      this.snapDueBills.textContent = `${dueBills.length} due this month`;
+    }
+  }
+
+  renderPlanner() {
+    this.renderIous();
+    this.renderGoals();
+    this.renderBills();
+  }
+
+  renderIous() {
+    const open = this.ious.filter((i) => !i.settled);
+    const owedToMe = open.filter((i) => i.direction === 'owed_to_me').reduce((s, i) => s + Number(i.amount), 0);
+    const iOwe = open.filter((i) => i.direction === 'i_owe').reduce((s, i) => s + Number(i.amount), 0);
+    if (this.iouOwedToMeTotal) this.iouOwedToMeTotal.textContent = this.formatCurrency(owedToMe);
+    if (this.iouIOweTotal) this.iouIOweTotal.textContent = this.formatCurrency(iOwe);
+
+    if (!this.iouList || !this.iouEmptyState) return;
+    const isEmpty = this.ious.length === 0;
+    this.iouEmptyState.classList.toggle('hidden', !isEmpty);
+    if (isEmpty) {
+      this.iouList.innerHTML = '';
+      return;
+    }
+
+    this.iouList.innerHTML = this.ious.map((item) => {
+      const isOwedToMe = item.direction === 'owed_to_me';
+      const color = item.settled ? 'var(--text-muted)' : (isOwedToMe ? 'var(--cash)' : 'var(--expense)');
+      const label = isOwedToMe ? 'Owes you' : 'You owe';
+      return `
+        <article class="ledger-surface rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${item.settled ? 'opacity-65' : ''}">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <p class="text-sm font-bold truncate" style="color: var(--text-primary);">${this.escapeHTML(item.person_name)}</p>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md" style="background-color: var(--bg-subtle); color: ${color};">${item.settled ? 'Settled' : label}</span>
+            </div>
+            ${item.note ? `<p class="text-xs mt-0.5 truncate" style="color: var(--text-muted);">${this.escapeHTML(item.note)}</p>` : ''}
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <span class="text-base font-extrabold tabular-mono mr-1" style="color: ${color};">${this.formatCurrency(item.amount)}</span>
+            ${!item.settled ? `
+              <button type="button" onclick="window.app.settleIou('${this.escapeHTML(item.id)}','UPI')" class="tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold text-white" style="background-color: var(--upi);">Settle UPI</button>
+              <button type="button" onclick="window.app.settleIou('${this.escapeHTML(item.id)}','Cash')" class="tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold text-white" style="background-color: var(--cash);">Settle Cash</button>
+            ` : ''}
+            <button type="button" onclick="window.app.deleteIou('${this.escapeHTML(item.id)}')" aria-label="Delete IOU for ${this.escapeHTML(item.person_name)}" class="tactile-press w-10 h-10 rounded-lg ledger-subtle flex items-center justify-center" style="color: var(--text-muted);">
+              <i class="fa-solid fa-trash-can text-xs" aria-hidden="true"></i>
+            </button>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  async handleIouSubmit(e) {
+    e.preventDefault();
+    const payload = {
+      person_name: this.iouPerson.value.trim(),
+      amount: parseFloat(this.iouAmount.value),
+      direction: this.iouDirection.value,
+      note: this.iouNote.value.trim()
+    };
+    if (!payload.person_name || !Number.isFinite(payload.amount) || payload.amount <= 0) {
+      this.showToast('Enter friend name and valid amount.', 'error');
+      return;
+    }
+    if (!this.token) {
+      const item = { id: `iou-${Date.now()}`, ...payload, settled: false, created_at: new Date().toISOString() };
+      this.ious.unshift(item);
+      localStorage.setItem('pt_sandbox_ious', JSON.stringify(this.ious));
+      this.iouForm.reset();
+      this.render();
+      this.showToast(`IOU added for ${payload.person_name}.`, 'success');
+      return;
+    }
+    const res = await fetch('/api/ious', { method: 'POST', headers: this.getAuthHeaders(), body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      this.ious.unshift(data.iou);
+      this.iouForm.reset();
+      this.render();
+      this.showToast(`IOU added for ${payload.person_name}.`, 'success');
+    } else {
+      this.showToast(data.error || 'Could not add IOU.', 'error');
+    }
+  }
+
+  async settleIou(id, account) {
+    if (!this.token) {
+      const item = this.ious.find((i) => i.id === id);
+      if (!item || item.settled) return;
+      item.settled = true;
+      localStorage.setItem('pt_sandbox_ious', JSON.stringify(this.ious));
+      const txType = item.direction === 'owed_to_me' ? 'income' : 'expense';
+      const list = this.getSandboxTransactions();
+      list.unshift({
+        id: `sb-${Date.now()}`,
+        title: txType === 'income' ? `Settled by ${item.person_name}` : `Paid back ${item.person_name}`,
+        amount: item.amount,
+        type: txType,
+        account,
+        category: txType === 'income' ? 'Other Income' : 'Other Expense',
+        date: new Date().toISOString(),
+        notes: item.note ? `IOU settlement: ${item.note}` : 'IOU settlement'
+      });
+      this.saveSandboxTransactions(list);
+      this.transactions = list;
+      this.summary = this.computeSummaryClient(list);
+      this.render();
+      this.showToast(`Settled ${item.person_name} via ${account}.`, 'success');
+      return;
+    }
+    const res = await fetch(`/api/ious/${id}/settle`, {
+      method: 'POST',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify({ account, logTransaction: true })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      const idx = this.ious.findIndex((i) => i.id === id);
+      if (idx !== -1) this.ious[idx] = data.iou;
+      if (data.transaction) this.transactions.unshift(data.transaction);
+      if (data.summary) this.summary = data.summary;
+      this.render();
+      this.showToast(`Settled via ${account} and logged to ledger.`, 'success');
+    }
+  }
+
+  async deleteIou(id) {
+    if (!this.token) {
+      this.ious = this.ious.filter((i) => i.id !== id);
+      localStorage.setItem('pt_sandbox_ious', JSON.stringify(this.ious));
+      this.render();
+      return;
+    }
+    const res = await fetch(`/api/ious/${id}`, { method: 'DELETE', headers: this.getAuthHeaders() });
+    if (res.ok) {
+      this.ious = this.ious.filter((i) => i.id !== id);
+      this.render();
+    }
+  }
+
+  renderGoals() {
+    if (!this.goalsList || !this.goalsEmptyState) return;
+    const isEmpty = this.goals.length === 0;
+    this.goalsEmptyState.classList.toggle('hidden', !isEmpty);
+    if (isEmpty) {
+      this.goalsList.innerHTML = '';
+      return;
+    }
+
+    this.goalsList.innerHTML = this.goals.map((g) => {
+      const pct = Math.min(100, Math.round((Number(g.current_amount) / Number(g.target_amount)) * 100));
+      const complete = pct >= 100;
+      return `
+        <article class="ledger-surface rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold" style="color: var(--text-primary);">${this.escapeHTML(g.title)}</h3>
+              <p class="text-xs tabular-mono mt-0.5" style="color: var(--text-muted);">${this.formatCurrency(g.current_amount)} / ${this.formatCurrency(g.target_amount)} (${pct}%)</p>
+            </div>
+            <button type="button" onclick="window.app.deleteGoal('${this.escapeHTML(g.id)}')" aria-label="Delete goal ${this.escapeHTML(g.title)}" class="tactile-press w-9 h-9 rounded-lg ledger-subtle flex items-center justify-center" style="color: var(--text-muted);">
+              <i class="fa-solid fa-trash-can text-xs" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="h-2.5 rounded-full overflow-hidden" style="background-color: var(--bg-subtle);">
+            <div class="h-full rounded-full meter-fill" style="width: ${pct}%; background-color: ${complete ? 'var(--cash)' : 'var(--accent)'};"></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="window.app.contributeGoal('${this.escapeHTML(g.id)}', 100)" class="tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-subtle tabular-mono">+${this.currency}100</button>
+            <button type="button" onclick="window.app.contributeGoal('${this.escapeHTML(g.id)}', 500)" class="tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-subtle tabular-mono">+${this.currency}500</button>
+            <button type="button" onclick="window.app.contributeGoalPrompt('${this.escapeHTML(g.id)}')" class="tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold text-white ml-auto" style="background-color: var(--accent);">Add Custom</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  async handleGoalSubmit(e) {
+    e.preventDefault();
+    const payload = {
+      title: this.goalTitle.value.trim(),
+      target_amount: parseFloat(this.goalTarget.value),
+      current_amount: parseFloat(this.goalInitial.value || '0') || 0
+    };
+    if (!payload.title || !Number.isFinite(payload.target_amount) || payload.target_amount <= 0) {
+      this.showToast('Enter a goal name and valid target.', 'error');
+      return;
+    }
+    if (!this.token) {
+      this.goals.unshift({ id: `goal-${Date.now()}`, ...payload, created_at: new Date().toISOString() });
+      localStorage.setItem('pt_sandbox_goals', JSON.stringify(this.goals));
+      this.goalForm.reset();
+      this.render();
+      this.showToast(`Created goal "${payload.title}".`, 'success');
+      return;
+    }
+    const res = await fetch('/api/goals', { method: 'POST', headers: this.getAuthHeaders(), body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      this.goals.unshift(data.goal);
+      this.goalForm.reset();
+      this.render();
+      this.showToast(`Created goal "${payload.title}".`, 'success');
+    }
+  }
+
+  contributeGoalPrompt(id) {
+    const val = parseFloat(prompt('Enter amount to add to this goal:'));
+    if (Number.isFinite(val) && val > 0) this.contributeGoal(id, val);
+  }
+
+  async contributeGoal(id, amount) {
+    if (!this.token) {
+      const g = this.goals.find((x) => x.id === id);
+      if (!g) return;
+      g.current_amount = parseFloat((Number(g.current_amount) + amount).toFixed(2));
+      localStorage.setItem('pt_sandbox_goals', JSON.stringify(this.goals));
+      this.render();
+      this.showToast(`Added ${this.formatCurrency(amount)} to "${g.title}".`, 'success');
+      return;
+    }
+    const res = await fetch(`/api/goals/${id}/contribute`, {
+      method: 'PATCH',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify({ amount })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      const idx = this.goals.findIndex((x) => x.id === id);
+      if (idx !== -1) this.goals[idx] = data.goal;
+      this.render();
+      this.showToast(`Added ${this.formatCurrency(amount)} to savings goal.`, 'success');
+    }
+  }
+
+  async deleteGoal(id) {
+    if (!this.token) {
+      this.goals = this.goals.filter((g) => g.id !== id);
+      localStorage.setItem('pt_sandbox_goals', JSON.stringify(this.goals));
+      this.render();
+      return;
+    }
+    const res = await fetch(`/api/goals/${id}`, { method: 'DELETE', headers: this.getAuthHeaders() });
+    if (res.ok) {
+      this.goals = this.goals.filter((g) => g.id !== id);
+      this.render();
+    }
+  }
+
+  renderBills() {
+    if (!this.billsList || !this.billsEmptyState) return;
+    const isEmpty = this.bills.length === 0;
+    this.billsEmptyState.classList.toggle('hidden', !isEmpty);
+    if (isEmpty) {
+      this.billsList.innerHTML = '';
+      return;
+    }
+    const monthKey = this.getCurrentMonthKey();
+
+    this.billsList.innerHTML = this.bills.map((b) => {
+      const paid = b.last_paid_month === monthKey;
+      return `
+        <article class="ledger-surface rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <p class="text-sm font-bold truncate" style="color: var(--text-primary);">${this.escapeHTML(b.title)}</p>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md" style="background-color: ${paid ? 'var(--cash-subtle)' : 'var(--warn-subtle)'}; color: ${paid ? 'var(--cash)' : 'var(--warn)'};">${paid ? 'Paid this month' : `Due Day ${b.due_day}`}</span>
+            </div>
+            <p class="text-xs mt-0.5" style="color: var(--text-muted);">${this.escapeHTML(b.category)} &middot; Default: ${this.escapeHTML(b.account)}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-base font-extrabold tabular-mono mr-1" style="color: var(--text-primary);">${this.formatCurrency(b.amount)}</span>
+            ${!paid ? `<button type="button" onclick="window.app.payBill('${this.escapeHTML(b.id)}')" class="tactile-press min-h-[38px] px-3.5 rounded-lg text-xs font-bold text-white" style="background-color: var(--accent);">Pay Now</button>` : ''}
+            <button type="button" onclick="window.app.deleteBill('${this.escapeHTML(b.id)}')" aria-label="Delete bill ${this.escapeHTML(b.title)}" class="tactile-press w-10 h-10 rounded-lg ledger-subtle flex items-center justify-center" style="color: var(--text-muted);">
+              <i class="fa-solid fa-trash-can text-xs" aria-hidden="true"></i>
+            </button>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  async handleBillSubmit(e) {
+    e.preventDefault();
+    const payload = {
+      title: this.billTitle.value.trim(),
+      amount: parseFloat(this.billAmount.value),
+      due_day: parseInt(this.billDueDay.value, 10) || 1,
+      account: this.billAccount.value,
+      category: this.billCategory.value
+    };
+    if (!payload.title || !Number.isFinite(payload.amount) || payload.amount <= 0) {
+      this.showToast('Enter a bill name and valid amount.', 'error');
+      return;
+    }
+    if (!this.token) {
+      this.bills.push({ id: `bill-${Date.now()}`, ...payload, last_paid_month: null });
+      localStorage.setItem('pt_sandbox_recurring', JSON.stringify(this.bills));
+      this.billForm.reset();
+      this.render();
+      this.showToast(`Added monthly bill "${payload.title}".`, 'success');
+      return;
+    }
+    const res = await fetch('/api/recurring', { method: 'POST', headers: this.getAuthHeaders(), body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      this.bills.push(data.bill);
+      this.billForm.reset();
+      this.render();
+      this.showToast(`Added monthly bill "${payload.title}".`, 'success');
+    }
+  }
+
+  async payBill(id) {
+    const monthKey = this.getCurrentMonthKey();
+    if (!this.token) {
+      const b = this.bills.find((x) => x.id === id);
+      if (!b) return;
+      b.last_paid_month = monthKey;
+      localStorage.setItem('pt_sandbox_recurring', JSON.stringify(this.bills));
+      const list = this.getSandboxTransactions();
+      list.unshift({
+        id: `sb-${Date.now()}`,
+        title: b.title,
+        amount: b.amount,
+        type: 'expense',
+        account: b.account || 'UPI',
+        category: b.category || 'Recharge & Bills',
+        date: new Date().toISOString(),
+        notes: `Monthly recurring bill (${monthKey})`
+      });
+      this.saveSandboxTransactions(list);
+      this.transactions = list;
+      this.summary = this.computeSummaryClient(list);
+      this.render();
+      this.showToast(`Paid "${b.title}" (${this.formatCurrency(b.amount)}) via ${b.account}.`, 'success');
+      return;
+    }
+    const res = await fetch(`/api/recurring/${id}/pay`, { method: 'POST', headers: this.getAuthHeaders(), body: JSON.stringify({}) });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      const idx = this.bills.findIndex((x) => x.id === id);
+      if (idx !== -1) this.bills[idx] = data.bill;
+      if (data.transaction) this.transactions.unshift(data.transaction);
+      if (data.summary) this.summary = data.summary;
+      this.render();
+      this.showToast(`Paid "${data.bill.title}" and logged expense.`, 'success');
+    }
+  }
+
+  async deleteBill(id) {
+    if (!this.token) {
+      this.bills = this.bills.filter((b) => b.id !== id);
+      localStorage.setItem('pt_sandbox_recurring', JSON.stringify(this.bills));
+      this.render();
+      return;
+    }
+    const res = await fetch(`/api/recurring/${id}`, { method: 'DELETE', headers: this.getAuthHeaders() });
+    if (res.ok) {
+      this.bills = this.bills.filter((b) => b.id !== id);
+      this.render();
+    }
+  }
+
+  // ==========================================
+  // 7-DAY DAILY SPENDING TREND CHART
+  // ==========================================
+  renderDailyTrendChart() {
+    if (!this.dailyTrendCanvas || typeof Chart === 'undefined') return;
+    const days = [];
+    const totals = [];
+    const today = new Date();
+
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const label = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' });
+      const sum = this.transactions
+        .filter((t) => {
+          if (t.type !== 'expense' || !t.date) return false;
+          const td = new Date(t.date);
+          return td.getFullYear() === d.getFullYear() && td.getMonth() === d.getMonth() && td.getDate() === d.getDate();
+        })
+        .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+      days.push(label);
+      totals.push(parseFloat(sum.toFixed(2)));
+    }
+
+    const total7 = totals.reduce((a, b) => a + b, 0);
+    if (this.sevenDayTotalBadge) this.sevenDayTotalBadge.textContent = `${this.formatCurrency(total7)} in 7d`;
+
+    if (this.dailyTrendChart) {
+      this.dailyTrendChart.destroy();
+      this.dailyTrendChart = null;
+    }
+
+    const isDark = document.documentElement.classList.contains('dark');
+    const textColor = isDark ? '#9CA3AF' : '#6B7280';
+    const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+    const barColor = isDark ? '#14B8A6' : '#0D7A6F';
+
+    this.dailyTrendChart = new Chart(this.dailyTrendCanvas.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: days,
+        datasets: [{
+          data: totals,
+          backgroundColor: barColor,
+          borderRadius: 6,
+          maxBarThickness: 36
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (ctx) => this.formatCurrency(ctx.raw) } }
+        },
+        scales: {
+          x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { color: textColor, font: { size: 11 } }, grid: { color: gridColor } }
+        }
+      }
+    });
+  }
+
+  // ==========================================
+  // JSON BACKUP EXPORT & IMPORT
+  // ==========================================
+  exportJsonBackup() {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      currency: this.currency,
+      budgetCap: this.getMonthlyBudgetCap(),
+      transactions: this.transactions,
+      ious: this.ious,
+      goals: this.goals,
+      bills: this.bills
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pockettrack-backup-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.showToast('JSON backup downloaded.', 'success');
+  }
+
+  importJsonBackup(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!data || !Array.isArray(data.transactions)) {
+          throw new Error('Invalid backup file format.');
+        }
+        if (this.token) {
+          this.showToast('Sign out to import into local sandbox, or import transactions manually.', 'info');
+          return;
+        }
+        this.saveSandboxTransactions(data.transactions);
+        if (Array.isArray(data.ious)) localStorage.setItem('pt_sandbox_ious', JSON.stringify(data.ious));
+        if (Array.isArray(data.goals)) localStorage.setItem('pt_sandbox_goals', JSON.stringify(data.goals));
+        if (Array.isArray(data.bills)) localStorage.setItem('pt_sandbox_recurring', JSON.stringify(data.bills));
+        if (data.budgetCap) this.saveMonthlyBudgetCap(data.budgetCap);
+        this.fetchTransactions();
+        this.showToast(`Restored ${data.transactions.length} transactions from backup.`, 'success');
+      } catch (err) {
+        this.showToast(err.message || 'Could not parse backup JSON.', 'error');
+      } finally {
+        e.target.value = '';
+      }
+    };
+    reader.readAsText(file);
   }
 }
 
