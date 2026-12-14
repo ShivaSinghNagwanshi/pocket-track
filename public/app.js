@@ -8,7 +8,7 @@ const CATEGORIES = {
     { id: 'Food & Canteen', icon: 'fa-utensils', color: '#D97706' },
     { id: 'College & Academics', icon: 'fa-graduation-cap', color: '#0F766E' },
     { id: 'Transport & Metro', icon: 'fa-bus', color: '#0369A1' },
-    { id: 'Entertainment & Hangouts', icon: 'fa-film', color: '#9333EA' },
+    { id: 'Entertainment & Hangouts', icon: 'fa-film', color: '#C2410C' },
     { id: 'Online Shopping', icon: 'fa-bag-shopping', color: '#BE123C' },
     { id: 'Recharge & Bills', icon: 'fa-bolt', color: '#CA8A04' },
     { id: 'Hostel & Rent', icon: 'fa-house', color: '#0D9488' },
