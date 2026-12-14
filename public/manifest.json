@@ -1,7 +1,7 @@
 {
   "name": "PocketTrack — Student Multi-Account Expense Tracker",
   "short_name": "PocketTrack",
-  "description": "Cloud-connected student pocket money and expense tracker with dual UPI & Cash accounts and MongoDB Atlas persistence.",
+  "description": "Cloud-connected student pocket money and expense tracker with dual UPI & Cash accounts and Neon Postgres persistence.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
