@@ -1,6 +1,6 @@
 """
 PocketTrack — Cloud-Connected Student Expense & Pocket Money Tracker
-Backend: Python 3 + Flask + PyMongo (MongoDB Atlas) with SQLite Fallback
+Backend: Python 3 + Flask + Neon Postgres (psycopg) with SQLite Fallback
 """
 
 import os
@@ -21,33 +21,57 @@ if hasattr(sys.stdout, "reconfigure"):
 # Load environment variables
 load_dotenv()
 
-app = Flask(__name__, template_folder="templates", static_folder="static")
+app = Flask(__name__, template_folder="templates", static_folder="public", static_url_path="")
 
 # Database Configuration
-MONGODB_URI = os.getenv("MONGODB_URI")
+DATABASE_URL = os.getenv("DATABASE_URL")
 SQLITE_DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "expenses.db")
 
-mongo_client = None
-mongo_db = None
-mongo_col = None
+pg_driver = None
 DB_ENGINE = "sqlite"
 
-# Try MongoDB Atlas connection if URI is present
-if MONGODB_URI:
+
+def _connect_postgres():
+    return pg_driver.connect(DATABASE_URL)
+
+
+def init_postgres():
+    with _connect_postgres() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS flask_transactions (
+                    id TEXT PRIMARY KEY,
+                    type TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    amount DOUBLE PRECISION NOT NULL,
+                    account TEXT,
+                    from_account TEXT,
+                    to_account TEXT,
+                    category TEXT,
+                    date TEXT NOT NULL,
+                    notes TEXT,
+                    created_at TEXT NOT NULL
+                )
+            """)
+        conn.commit()
+
+
+# Try Neon Postgres connection if DATABASE_URL is present
+if DATABASE_URL:
     try:
-        from pymongo import MongoClient
-        mongo_client = MongoClient(MONGODB_URI, serverSelectionTimeoutMS=4000)
-        # Test connection ping
-        mongo_client.admin.command("ping")
-        mongo_db = mongo_client.get_database("student_expenses")
-        mongo_col = mongo_db["transactions"]
-        DB_ENGINE = "mongodb"
-        print("[OK] Connected to MongoDB Atlas Cloud Database")
+        try:
+            import psycopg as _pg
+        except ImportError:
+            import psycopg2 as _pg
+        pg_driver = _pg
+        init_postgres()
+        DB_ENGINE = "postgres"
+        print("[OK] Connected to Neon Postgres Cloud Database")
     except Exception as e:
-        print(f"[WARN] MongoDB Atlas connection failed ({e}). Falling back to local SQLite.")
+        print(f"[WARN] Postgres connection failed ({e}). Falling back to local SQLite.")
         DB_ENGINE = "sqlite"
 else:
-    print("[INFO] No MONGODB_URI found in .env. Initializing local SQLite database.")
+    print("[INFO] No DATABASE_URL found in .env. Initializing local SQLite database.")
     DB_ENGINE = "sqlite"
 
 
@@ -83,14 +107,15 @@ if DB_ENGINE == "sqlite":
 
 def get_all_transactions():
     """Retrieve all transactions ordered newest first."""
-    if DB_ENGINE == "mongodb":
-        records = list(mongo_col.find().sort("date", -1))
-        # Format MongoDB ObjectId/id for clean JSON
-        for r in records:
-            r["id"] = str(r.get("_id", r.get("id", "")))
-            if "_id" in r:
-                del r["_id"]
-        return records
+    if DB_ENGINE == "postgres":
+        with _connect_postgres() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id, type, title, amount, account, from_account, to_account, category, date, notes, created_at "
+                    "FROM flask_transactions ORDER BY date DESC, created_at DESC"
+                )
+                cols = [desc[0] for desc in cur.description]
+                return [dict(zip(cols, row)) for row in cur.fetchall()]
     else:
         conn = sqlite3.connect(SQLITE_DB_PATH)
         conn.row_factory = sqlite3.Row
@@ -104,11 +129,18 @@ def get_all_transactions():
 
 def save_transaction(tx):
     """Insert a single transaction into active database."""
-    if DB_ENGINE == "mongodb":
-        # Store as MongoDB document
-        doc = dict(tx)
-        doc["_id"] = tx["id"]
-        mongo_col.insert_one(doc)
+    if DB_ENGINE == "postgres":
+        with _connect_postgres() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    INSERT INTO flask_transactions (id, type, title, amount, account, from_account, to_account, category, date, notes, created_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """, (
+                    tx["id"], tx["type"], tx["title"], tx["amount"],
+                    tx.get("account"), tx.get("from_account"), tx.get("to_account"),
+                    tx.get("category"), tx["date"], tx.get("notes", ""), tx["created_at"]
+                ))
+            conn.commit()
     else:
         conn = sqlite3.connect(SQLITE_DB_PATH)
         cur = conn.cursor()
@@ -126,10 +158,11 @@ def save_transaction(tx):
 
 def remove_transaction(tx_id):
     """Delete a transaction by id."""
-    if DB_ENGINE == "mongodb":
-        result = mongo_col.delete_one({"_id": tx_id})
-        if result.deleted_count == 0:
-            mongo_col.delete_one({"id": tx_id})
+    if DB_ENGINE == "postgres":
+        with _connect_postgres() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM flask_transactions WHERE id = %s", (tx_id,))
+            conn.commit()
         return True
     else:
         conn = sqlite3.connect(SQLITE_DB_PATH)
@@ -142,8 +175,11 @@ def remove_transaction(tx_id):
 
 def clear_all_transactions():
     """Clear all records from active database."""
-    if DB_ENGINE == "mongodb":
-        mongo_col.delete_many({})
+    if DB_ENGINE == "postgres":
+        with _connect_postgres() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM flask_transactions")
+            conn.commit()
     else:
         conn = sqlite3.connect(SQLITE_DB_PATH)
         cur = conn.cursor()
@@ -245,9 +281,9 @@ def api_status():
     """Return backend server and database engine connectivity status."""
     return jsonify({
         "connected": True,
-        "engine": "MongoDB Atlas (Cloud)" if DB_ENGINE == "mongodb" else "SQLite (Local Database)",
-        "is_cloud": DB_ENGINE == "mongodb",
-        "message": "Connected to MongoDB Atlas cloud database" if DB_ENGINE == "mongodb" else "Operating with persistent SQLite local database"
+        "engine": "Neon Postgres (Cloud)" if DB_ENGINE == "postgres" else "SQLite (Local Database)",
+        "is_cloud": DB_ENGINE == "postgres",
+        "message": "Connected to Neon Postgres cloud database" if DB_ENGINE == "postgres" else "Operating with persistent SQLite local database"
     })
 
 

@@ -1,7 +1,7 @@
 {
   "name": "student-expense-tracker",
   "version": "1.0.0",
-  "description": "Cloud-connected Student Expense Tracker with UPI & Cash multi-account tracking and MongoDB Atlas persistence.",
+  "description": "Cloud-connected Student Expense Tracker with UPI & Cash multi-account tracking and Neon Serverless Postgres persistence.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -19,12 +19,13 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^8.3.1"
+    "resend": "^6.44.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.0"

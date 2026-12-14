@@ -1,80 +1,102 @@
 const express = require('express');
-const mongoose = require('mongoose');
 const cors = require('cors');
 const path = require('path');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 require('dotenv').config();
 
-const User = require('./models/User');
-const Transaction = require('./models/Transaction');
+const { query, isDbConfigured, ensureSchema } = require('./db');
+const { sendOtpEmail } = require('./services/email');
+const { createOtpRecord, verifyOtpRecord } = require('./services/otpStore');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const MONGODB_URI = process.env.MONGODB_URI;
-const JWT_SECRET = process.env.JWT_SECRET || 'pockettrack_super_secure_jwt_secret_student_2026';
+const DEV_JWT_FALLBACK = 'pockettrack_dev_only_jwt_secret_change_in_production';
+const JWT_SECRET = process.env.JWT_SECRET || DEV_JWT_FALLBACK;
+
+if (!process.env.JWT_SECRET) {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('CRITICAL: JWT_SECRET is not set in production environment!');
+  } else {
+    console.warn('WARN: JWT_SECRET is not set. Using development fallback secret.');
+  }
+}
 
 // Middleware
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Database Connection Manager (with connection reuse for Serverless & Vercel)
-let cachedDbPromise = null;
+// Database connection state (Neon Serverless Postgres)
+let dbReady = false;
 
-async function connectToDatabase() {
-  if (mongoose.connection.readyState === 1) {
-    return mongoose.connection;
+async function initDatabase() {
+  if (!isDbConfigured()) return false;
+  try {
+    await ensureSchema();
+    dbReady = true;
+    return true;
+  } catch (err) {
+    dbReady = false;
+    console.error('Neon Postgres Schema/Connection Error:', err.message);
+    return false;
   }
-
-  if (!MONGODB_URI) {
-    return null;
-  }
-
-  if (!cachedDbPromise) {
-    cachedDbPromise = mongoose.connect(MONGODB_URI, {
-      serverSelectionTimeoutMS: 5000,
-    }).then((conn) => {
-      console.log('✅ Connected to MongoDB Atlas Cloud Database permanently');
-      return conn;
-    }).catch((err) => {
-      cachedDbPromise = null;
-      console.error('❌ MongoDB Connection Error:', err.message);
-      throw err;
-    });
-  }
-
-  await cachedDbPromise;
-  return mongoose.connection;
 }
 
-// Initial connection attempt on process startup
-if (MONGODB_URI) {
-  connectToDatabase().catch((err) => {
-    console.log('ℹ️  Ensure your IP is whitelisted (0.0.0.0/0) in MongoDB Atlas Network Access.');
+if (isDbConfigured()) {
+  initDatabase().then((ok) => {
+    if (ok) console.log('Connected to Neon Serverless Postgres');
   });
 } else {
-  console.log('⚠️  MONGODB_URI is not set in .env. Server running in fallback mode.');
+  console.log('DATABASE_URL is not set in .env. Server running in local demo mode.');
 }
 
-// Auto-connect middleware for all API requests
+// Ensure Neon schema before API requests when DATABASE_URL is configured
 app.use(async (req, res, next) => {
-  if (req.path.startsWith('/api') && MONGODB_URI && mongoose.connection.readyState !== 1) {
-    try {
-      await connectToDatabase();
-    } catch (e) {
-      // Continue so route handlers can provide fallback response
-    }
+  if (req.path.startsWith('/api') && isDbConfigured() && !dbReady) {
+    await initDatabase();
   }
   next();
 });
 
-// JWT Helper
+// In-memory fallback stores when DATABASE_URL is not configured
+const localUsers = new Map(); // id -> user
+const localTransactions = []; // array of tx objects
+
 function generateToken(id) {
   return jwt.sign({ id }, JWT_SECRET, { expiresIn: '30d' });
 }
 
-// Auth Helper to extract user from token
+function sanitizeUser(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    defaultCurrency: user.default_currency || user.defaultCurrency || '₹',
+    isVerified: Boolean(user.is_verified ?? user.isVerified ?? false),
+    createdAt: user.created_at || user.createdAt
+  };
+}
+
+function formatTransaction(row) {
+  return {
+    id: row.id,
+    _id: row.id,
+    userId: row.user_id ?? row.userId,
+    title: row.title,
+    amount: Number(row.amount),
+    type: row.type,
+    account: row.account || null,
+    from_account: row.from_account || null,
+    to_account: row.to_account || null,
+    category: row.category,
+    date: row.date,
+    notes: row.notes || '',
+    created_at: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at
+  };
+}
+
 async function getAuthUser(req) {
   let token = null;
   if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
@@ -85,70 +107,30 @@ async function getAuthUser(req) {
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
     if (!decoded || !decoded.id) return null;
-    const user = await User.findOne({ _id: decoded.id }).select('-password');
-    return user;
+
+    if (dbReady) {
+      const result = await query(
+        'SELECT id, name, email, default_currency, is_verified, created_at FROM users WHERE id = $1 LIMIT 1',
+        [decoded.id]
+      );
+      return result.rows[0] || null;
+    }
+
+    return localUsers.get(decoded.id) || null;
   } catch (err) {
     return null;
   }
 }
 
-// Middleware: Require Authentication
 async function requireAuth(req, res, next) {
   const user = await getAuthUser(req);
   if (!user) {
-    return res.status(401).json({ success: false, error: 'Authentication required. Please log in.' });
+    return res.status(401).json({ success: false, error: 'Authentication required. Please sign in.' });
   }
   req.user = user;
   next();
 }
 
-// Middleware: Optional Authentication (attaches req.user if token present)
-async function optionalAuth(req, res, next) {
-  req.user = await getAuthUser(req);
-  next();
-}
-
-// Helper: Get active or default primary user so data is ALWAYS accessible
-async function getActiveOrDefaultUserId(req) {
-  if (req.user && req.user._id) return req.user._id;
-  try {
-    const defaultUser = await User.findOne({ email: 'princeshrivastva12@gmail.com' }) || await User.findOne({});
-    if (defaultUser) return defaultUser._id;
-  } catch (e) {}
-  return null;
-}
-
-// Fallback in-memory demo data
-let localDemoStore = [
-  {
-    _id: 'demo-1',
-    id: 'demo-1',
-    userId: null,
-    title: 'Monthly Pocket Money from Parents',
-    amount: 5000,
-    type: 'income',
-    account: 'UPI',
-    category: 'Pocket Money',
-    date: new Date(),
-    notes: 'Direct transfer to UPI'
-  },
-  {
-    _id: 'demo-2',
-    id: 'demo-2',
-    userId: null,
-    title: 'Campus ATM Cash Withdrawal',
-    amount: 1500,
-    type: 'transfer',
-    account: 'UPI',
-    from_account: 'UPI',
-    to_account: 'Cash',
-    category: 'Transfer',
-    date: new Date(),
-    notes: 'Cash in pocket'
-  }
-];
-
-// Helper to compute summary calculations
 function calculateSummary(transactions) {
   let upiBalance = 0;
   let cashBalance = 0;
@@ -184,322 +166,461 @@ function calculateSummary(transactions) {
   });
 
   return {
-    upiBalance,
-    cashBalance,
-    totalBalance: upiBalance + cashBalance,
-    totalPocketMoney,
-    totalSpent,
-    remainingPocketMoney: totalPocketMoney - totalSpent,
+    upiBalance: parseFloat(upiBalance.toFixed(2)),
+    cashBalance: parseFloat(cashBalance.toFixed(2)),
+    totalBalance: parseFloat((upiBalance + cashBalance).toFixed(2)),
+    totalPocketMoney: parseFloat(totalPocketMoney.toFixed(2)),
+    totalSpent: parseFloat(totalSpent.toFixed(2)),
+    remainingPocketMoney: parseFloat((totalPocketMoney - totalSpent).toFixed(2)),
     spendRatio: totalPocketMoney > 0 ? parseFloat(((totalSpent / totalPocketMoney) * 100).toFixed(1)) : 0,
     categoryBreakdown: categoryMap
   };
 }
 
+function findLocalUserByEmail(email) {
+  for (const user of localUsers.values()) {
+    if (user.email === email) return user;
+  }
+  return null;
+}
+
 // ==========================================
-// 1. AUTHENTICATION ROUTES
+// 1. AUTHENTICATION & RESEND OTP ROUTES
 // ==========================================
 
-// Auto-Login / Default Session (Guarantees instant access on any device)
-app.post('/api/auth/auto-login', async (req, res) => {
+async function handleRequestOtp(req, res) {
   try {
-    let user = await User.findOne({ email: 'princeshrivastva12@gmail.com' });
-    if (!user) {
-      user = await User.findOne({});
-    }
-    if (!user) {
-      user = await User.create({
-        _id: crypto.randomUUID(),
-        name: 'Prince Shrivastva',
-        email: 'princeshrivastva12@gmail.com',
-        password: 'password123'
-      });
-      await Transaction.updateMany(
-        { $or: [{ userId: null }, { userId: { $exists: false } }] },
-        { userId: user._id }
-      );
+    const { email, purpose } = req.body || {};
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPurpose = purpose === 'login' ? 'login' : 'signup';
+
+    if (!cleanEmail || !/^\S+@\S+\.\S+$/.test(cleanEmail)) {
+      return res.status(400).json({ success: false, error: 'Please enter a valid email address.' });
     }
 
-    const token = generateToken(user._id);
+    if (dbReady) {
+      const existing = await query('SELECT id FROM users WHERE email = $1 LIMIT 1', [cleanEmail]);
+      if (cleanPurpose === 'signup' && existing.rows.length > 0) {
+        return res.status(400).json({ success: false, error: 'An account with this email already exists. Please sign in.' });
+      }
+      if (cleanPurpose === 'login' && existing.rows.length === 0) {
+        return res.status(404).json({ success: false, error: 'No account found with this email address.' });
+      }
+    } else {
+      const existing = findLocalUserByEmail(cleanEmail);
+      if (cleanPurpose === 'signup' && existing) {
+        return res.status(400).json({ success: false, error: 'An account with this email already exists. Please sign in.' });
+      }
+      if (cleanPurpose === 'login' && !existing) {
+        return res.status(404).json({ success: false, error: 'No account found with this email address.' });
+      }
+    }
+
+    const record = await createOtpRecord(cleanEmail, cleanPurpose);
+    if (record.rateLimited) {
+      return res.status(429).json({
+        success: false,
+        error: `Please wait ${record.retryAfterSeconds}s before requesting another code.`
+      });
+    }
+
+    const delivery = await sendOtpEmail({
+      to: cleanEmail,
+      otp: record.otp,
+      purpose: cleanPurpose
+    });
+
     return res.json({
       success: true,
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        defaultCurrency: user.defaultCurrency
-      }
+      sent: delivery.sent,
+      devMode: delivery.devMode,
+      message: delivery.message
     });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    console.error('OTP request error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to send verification code.' });
+  }
+}
+
+app.post('/api/auth/request-otp', handleRequestOtp);
+app.post('/api/auth/send-otp', handleRequestOtp);
+
+app.post('/api/auth/verify-otp', async (req, res) => {
+  try {
+    const { email, otp, purpose } = req.body || {};
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPurpose = purpose === 'login' ? 'login' : 'signup';
+
+    if (!cleanEmail) {
+      return res.status(400).json({ success: false, error: 'Email address is required.' });
+    }
+
+    const result = await verifyOtpRecord(cleanEmail, cleanPurpose, otp, { consume: false });
+    if (!result.valid) {
+      return res.status(result.status || 400).json({ success: false, error: result.error });
+    }
+
+    return res.json({
+      success: true,
+      verified: true,
+      message: 'Verification code confirmed.'
+    });
+  } catch (err) {
+    console.error('OTP verify error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to verify code.' });
   }
 });
 
-// Signup: Register new user
 app.post('/api/auth/signup', async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password, otp } = req.body || {};
 
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, error: 'Please enter Name, Email, and Password.' });
     }
 
-    if (password.length < 6) {
+    if (String(password).length < 6) {
       return res.status(400).json({ success: false, error: 'Password must be at least 6 characters long.' });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    const existingUser = await User.findOne({ email: cleanEmail });
-    if (existingUser) {
-      return res.status(400).json({ success: false, error: 'An account with this email already exists. Please log in.' });
+    const cleanEmail = String(email).trim().toLowerCase();
+
+    const otpCheck = await verifyOtpRecord(cleanEmail, 'signup', otp, { consume: true });
+    if (!otpCheck.valid) {
+      return res.status(otpCheck.status || 400).json({ success: false, error: otpCheck.error });
     }
 
     const userId = crypto.randomUUID();
-    const newUser = await User.create({
-      _id: userId,
+    const passwordHash = await bcrypt.hash(String(password), 10);
+
+    if (dbReady) {
+      const existing = await query('SELECT id FROM users WHERE email = $1 LIMIT 1', [cleanEmail]);
+      if (existing.rows.length > 0) {
+        return res.status(400).json({ success: false, error: 'An account with this email already exists. Please sign in.' });
+      }
+
+      const inserted = await query(
+        `INSERT INTO users (id, name, email, password_hash, default_currency, is_verified)
+         VALUES ($1, $2, $3, $4, '₹', TRUE)
+         RETURNING id, name, email, default_currency, is_verified, created_at`,
+        [userId, name.trim(), cleanEmail, passwordHash]
+      );
+      const user = inserted.rows[0];
+      const token = generateToken(user.id);
+
+      return res.status(201).json({
+        success: true,
+        token,
+        user: sanitizeUser(user),
+        message: 'Account verified and created successfully.'
+      });
+    }
+
+    if (findLocalUserByEmail(cleanEmail)) {
+      return res.status(400).json({ success: false, error: 'An account with this email already exists. Please sign in.' });
+    }
+
+    const newUser = {
+      id: userId,
       name: name.trim(),
       email: cleanEmail,
-      password: password
-    });
-
-    const token = generateToken(newUser._id);
+      password_hash: passwordHash,
+      default_currency: '₹',
+      is_verified: true,
+      created_at: new Date().toISOString()
+    };
+    localUsers.set(userId, newUser);
+    const token = generateToken(userId);
 
     return res.status(201).json({
       success: true,
       token,
-      user: {
-        id: newUser._id,
-        name: newUser.name,
-        email: newUser.email,
-        defaultCurrency: newUser.defaultCurrency
-      },
-      message: 'Account created successfully! Your data is saved permanently.'
+      user: sanitizeUser(newUser),
+      message: 'Account verified and created successfully.'
     });
   } catch (err) {
     console.error('Signup error:', err);
-    res.status(500).json({ success: false, error: err.message || 'Server error during signup.' });
+    return res.status(500).json({ success: false, error: 'Server error during signup.' });
   }
 });
 
-// Login: Authenticate existing user
 app.post('/api/auth/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, otp } = req.body || {};
+    const cleanEmail = String(email || '').trim().toLowerCase();
 
-    if (!email || !password) {
-      return res.status(400).json({ success: false, error: 'Please provide both email and password.' });
+    if (!cleanEmail || (!password && !otp)) {
+      return res.status(400).json({ success: false, error: 'Please provide your email and either a password or verification code.' });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    const user = await User.findOne({ email: cleanEmail });
+    let user = null;
+    if (dbReady) {
+      const result = await query(
+        'SELECT id, name, email, password_hash, default_currency, is_verified, created_at FROM users WHERE email = $1 LIMIT 1',
+        [cleanEmail]
+      );
+      user = result.rows[0] || null;
+    } else {
+      user = findLocalUserByEmail(cleanEmail);
+    }
 
     if (!user) {
       return res.status(401).json({ success: false, error: 'No account found with this email address.' });
     }
 
-    const isMatch = await user.matchPassword(password);
-    if (!isMatch) {
-      return res.status(401).json({ success: false, error: 'Incorrect password. Please try again.' });
+    if (otp) {
+      const otpCheck = await verifyOtpRecord(cleanEmail, 'login', otp, { consume: true });
+      if (!otpCheck.valid) {
+        return res.status(otpCheck.status || 401).json({ success: false, error: otpCheck.error });
+      }
+      if (dbReady && !user.is_verified) {
+        await query('UPDATE users SET is_verified = TRUE, updated_at = NOW() WHERE id = $1', [user.id]);
+        user.is_verified = true;
+      } else {
+        user.is_verified = true;
+      }
+    } else {
+      const isMatch = await bcrypt.compare(String(password), user.password_hash);
+      if (!isMatch) {
+        return res.status(401).json({ success: false, error: 'Incorrect password. Please try again.' });
+      }
     }
 
-    const token = generateToken(user._id);
-
+    const token = generateToken(user.id);
     return res.json({
       success: true,
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        defaultCurrency: user.defaultCurrency
-      },
+      user: sanitizeUser(user),
       message: `Welcome back, ${user.name}!`
     });
   } catch (err) {
     console.error('Login error:', err);
-    res.status(500).json({ success: false, error: err.message || 'Server error during login.' });
+    return res.status(500).json({ success: false, error: 'Server error during login.' });
   }
 });
 
-// Get Current User Profile
 app.get('/api/auth/me', requireAuth, async (req, res) => {
-  res.json({
+  return res.json({
     success: true,
-    user: {
-      id: req.user._id,
-      name: req.user.name,
-      email: req.user.email,
-      defaultCurrency: req.user.defaultCurrency,
-      createdAt: req.user.createdAt
-    }
+    user: sanitizeUser(req.user)
   });
 });
 
-// Update Profile Settings (Currency preference, name)
 app.put('/api/auth/profile', requireAuth, async (req, res) => {
   try {
-    const { name, defaultCurrency } = req.body;
-    if (name) req.user.name = name.trim();
-    if (defaultCurrency) req.user.defaultCurrency = defaultCurrency;
-    await req.user.save();
+    const { name, defaultCurrency } = req.body || {};
 
-    res.json({
+    if (dbReady) {
+      const updatedName = name ? name.trim() : req.user.name;
+      const updatedCurrency = defaultCurrency || req.user.default_currency || '₹';
+      const result = await query(
+        `UPDATE users SET name = $1, default_currency = $2, updated_at = NOW()
+         WHERE id = $3
+         RETURNING id, name, email, default_currency, is_verified, created_at`,
+        [updatedName, updatedCurrency, req.user.id]
+      );
+      return res.json({
+        success: true,
+        user: sanitizeUser(result.rows[0]),
+        message: 'Profile updated successfully.'
+      });
+    }
+
+    if (name) req.user.name = name.trim();
+    if (defaultCurrency) req.user.default_currency = defaultCurrency;
+    return res.json({
       success: true,
-      user: {
-        id: req.user._id,
-        name: req.user.name,
-        email: req.user.email,
-        defaultCurrency: req.user.defaultCurrency
-      },
+      user: sanitizeUser(req.user),
       message: 'Profile updated successfully.'
     });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return res.status(500).json({ success: false, error: 'Failed to update profile.' });
   }
 });
 
 // ==========================================
-// 2. TRANSACTION ROUTES (USER-PARTITIONED & ALWAYS ACCESSIBLE)
+// 2. TRANSACTION ROUTES (STRICTLY AUTHENTICATED)
 // ==========================================
 
-// Database Connection Status
-app.get('/api/status', (req, res) => {
-  const isConnected = mongoose.connection.readyState === 1;
+app.get('/api/status', async (req, res) => {
+  if (isDbConfigured() && !dbReady) {
+    await initDatabase();
+  }
   res.json({
-    connected: isConnected,
-    mode: isConnected ? 'MongoDB Atlas (Permanent Cloud DB)' : 'Local Demo Mode (Cloud URI Not Configured)',
-    message: isConnected
-      ? 'Connected permanently to MongoDB Atlas cloud database.'
-      : 'Running in demo storage. Add your MongoDB Atlas connection string in .env to persist to the cloud.'
+    connected: dbReady,
+    engine: dbReady ? 'Neon Postgres' : 'Local Demo Mode',
+    mode: dbReady ? 'Neon Serverless Postgres (Cloud DB)' : 'Local Demo Mode (DATABASE_URL Not Configured)',
+    message: dbReady
+      ? 'Connected to Neon Serverless Postgres.'
+      : 'Running in local demo mode. Set DATABASE_URL in .env for Neon Postgres persistence.'
   });
 });
 
-// Get All Transactions for Active User (Always Accessible)
-app.get('/api/transactions', optionalAuth, async (req, res) => {
+app.get('/api/transactions', requireAuth, async (req, res) => {
   try {
     const { account, type, category } = req.query;
-    const isConnected = mongoose.connection.readyState === 1;
-    const userId = await getActiveOrDefaultUserId(req);
+    const userId = req.user.id;
 
-    if (isConnected) {
-      const filter = {};
-
-      if (userId) {
-        filter.userId = userId;
-      }
+    if (dbReady) {
+      const conditions = ['user_id = $1'];
+      const params = [userId];
+      let idx = 2;
 
       if (account && account !== 'all') {
-        filter.$or = [
-          { account: account },
-          { from_account: account },
-          { to_account: account }
-        ];
+        conditions.push(`(account = $${idx} OR from_account = $${idx} OR to_account = $${idx})`);
+        params.push(account);
+        idx++;
       }
-      if (type && type !== 'all') filter.type = type;
-      if (category && category !== 'all') filter.category = category;
+      if (type && type !== 'all') {
+        conditions.push(`type = $${idx}`);
+        params.push(type);
+        idx++;
+      }
+      if (category && category !== 'all') {
+        conditions.push(`category = $${idx}`);
+        params.push(category);
+        idx++;
+      }
 
-      const transactions = await Transaction.find(filter).sort({ date: -1, createdAt: -1 });
-      const allTxForSummary = await Transaction.find(userId ? { userId } : {});
-      const summary = calculateSummary(allTxForSummary);
+      const filteredRes = await query(
+        `SELECT * FROM transactions WHERE ${conditions.join(' AND ')} ORDER BY date DESC, created_at DESC`,
+        params
+      );
+      const allRes = await query(
+        'SELECT * FROM transactions WHERE user_id = $1 ORDER BY date DESC, created_at DESC',
+        [userId]
+      );
+
+      const transactions = filteredRes.rows.map(formatTransaction);
+      const summary = calculateSummary(allRes.rows.map(formatTransaction));
 
       return res.json({
         success: true,
         transactions,
         summary,
         isCloud: true,
-        authenticated: !!req.user,
-        user: req.user ? { id: req.user._id, name: req.user.name, email: req.user.email } : null
+        authenticated: true,
+        user: sanitizeUser(req.user)
       });
-    } else {
-      let filtered = [...localDemoStore];
-      if (account && account !== 'all') {
-        filtered = filtered.filter((t) => t.account === account || t.from_account === account || t.to_account === account);
-      }
-      if (type && type !== 'all') filtered = filtered.filter((t) => t.type === type);
-      if (category && category !== 'all') filtered = filtered.filter((t) => t.category === category);
-
-      filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
-      const summary = calculateSummary(localDemoStore);
-
-      return res.json({ success: true, transactions: filtered, summary, isCloud: false, authenticated: !!req.user });
     }
+
+    const userAll = localTransactions.filter((t) => t.userId === userId);
+    let filtered = [...userAll];
+    if (account && account !== 'all') {
+      filtered = filtered.filter((t) => t.account === account || t.from_account === account || t.to_account === account);
+    }
+    if (type && type !== 'all') filtered = filtered.filter((t) => t.type === type);
+    if (category && category !== 'all') filtered = filtered.filter((t) => t.category === category);
+    filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    return res.json({
+      success: true,
+      transactions: filtered,
+      summary: calculateSummary(userAll),
+      isCloud: false,
+      authenticated: true,
+      user: sanitizeUser(req.user)
+    });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    return res.status(500).json({ success: false, error: 'Failed to load transactions.' });
   }
 });
 
-// Create a Transaction (Always Saves Permanently to Active User)
-app.post('/api/transactions', optionalAuth, async (req, res) => {
+app.post('/api/transactions', requireAuth, async (req, res) => {
   try {
-    const { title, amount, type, account, category, date, notes } = req.body;
+    const { title, amount, type, account, category, date, notes } = req.body || {};
 
     if (!title || !amount || !category) {
       return res.status(400).json({ success: false, error: 'Please provide Title, Amount, and Category.' });
     }
 
+    const numAmount = parseFloat(parseFloat(amount).toFixed(2));
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      return res.status(400).json({ success: false, error: 'Amount must be greater than zero.' });
+    }
+
     const txId = crypto.randomUUID();
     const parsedDate = date ? new Date(date) : new Date();
-    const userId = await getActiveOrDefaultUserId(req);
+    const validDate = isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
+    const userId = req.user.id;
+    const txType = type === 'income' ? 'income' : 'expense';
+    const txAccount = account === 'Cash' ? 'Cash' : 'UPI';
 
-    const txPayload = {
-      _id: txId,
+    if (dbReady) {
+      const inserted = await query(
+        `INSERT INTO transactions (id, user_id, title, amount, type, account, from_account, to_account, category, date, notes)
+         VALUES ($1, $2, $3, $4, $5, $6, NULL, NULL, $7, $8, $9)
+         RETURNING *`,
+        [txId, userId, title.trim(), numAmount, txType, txAccount, category.trim(), validDate.toISOString(), notes ? notes.trim() : '']
+      );
+      const allRes = await query('SELECT * FROM transactions WHERE user_id = $1', [userId]);
+      const summary = calculateSummary(allRes.rows.map(formatTransaction));
+
+      return res.status(201).json({
+        success: true,
+        transaction: formatTransaction(inserted.rows[0]),
+        summary
+      });
+    }
+
+    const newTx = {
       id: txId,
-      userId: userId,
+      _id: txId,
+      userId,
       title: title.trim(),
-      amount: parseFloat(parseFloat(amount).toFixed(2)),
-      type: type || 'expense',
-      account: account || 'UPI',
+      amount: numAmount,
+      type: txType,
+      account: txAccount,
       from_account: null,
       to_account: null,
       category: category.trim(),
-      date: isNaN(parsedDate.getTime()) ? new Date() : parsedDate,
+      date: validDate.toISOString(),
       notes: notes ? notes.trim() : '',
       created_at: new Date().toISOString()
     };
-
-    const isConnected = mongoose.connection.readyState === 1;
-
-    if (isConnected) {
-      const newTx = await Transaction.create(txPayload);
-      const allTx = await Transaction.find(userId ? { userId } : {});
-      const summary = calculateSummary(allTx);
-      return res.status(201).json({ success: true, transaction: newTx, summary });
-    } else {
-      const newTx = {
-        ...txPayload,
-        createdAt: new Date()
-      };
-      localDemoStore.unshift(newTx);
-      const summary = calculateSummary(localDemoStore);
-      return res.status(201).json({ success: true, transaction: newTx, summary });
-    }
+    localTransactions.unshift(newTx);
+    const userAll = localTransactions.filter((t) => t.userId === userId);
+    return res.status(201).json({ success: true, transaction: newTx, summary: calculateSummary(userAll) });
   } catch (error) {
-    res.status(400).json({ success: false, error: error.message });
+    return res.status(400).json({ success: false, error: 'Failed to create transaction.' });
   }
 });
 
-// Quick Account Transfer (Always Saves Permanently to Active User)
-app.post('/api/transactions/transfer', optionalAuth, async (req, res) => {
+app.post('/api/transactions/transfer', requireAuth, async (req, res) => {
   try {
-    const { fromAccount, toAccount, amount, notes } = req.body;
-    const numAmount = parseFloat(amount);
+    const { fromAccount, toAccount, amount, notes } = req.body || {};
+    const numAmount = parseFloat(parseFloat(amount).toFixed(2));
 
-    if (!numAmount || numAmount <= 0) {
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
       return res.status(400).json({ success: false, error: 'Enter a valid transfer amount.' });
     }
-
+    if (!['UPI', 'Cash'].includes(fromAccount) || !['UPI', 'Cash'].includes(toAccount)) {
+      return res.status(400).json({ success: false, error: 'Invalid account selected.' });
+    }
     if (fromAccount === toAccount) {
       return res.status(400).json({ success: false, error: 'Source and destination accounts must be different.' });
     }
 
     const txId = crypto.randomUUID();
-    const userId = await getActiveOrDefaultUserId(req);
-    const memo = notes || `Transfer from ${fromAccount} to ${toAccount}`;
+    const userId = req.user.id;
+    const memo = notes ? String(notes).trim() : `Transfer from ${fromAccount} to ${toAccount}`;
+
+    if (dbReady) {
+      const inserted = await query(
+        `INSERT INTO transactions (id, user_id, title, amount, type, account, from_account, to_account, category, date, notes)
+         VALUES ($1, $2, $3, $4, 'transfer', $5, $6, $7, 'Transfer', NOW(), $8)
+         RETURNING *`,
+        [txId, userId, `Transfer to ${toAccount}`, numAmount, fromAccount, fromAccount, toAccount, memo]
+      );
+      const allRes = await query('SELECT * FROM transactions WHERE user_id = $1', [userId]);
+      const summary = calculateSummary(allRes.rows.map(formatTransaction));
+      return res.json({ success: true, transactions: [formatTransaction(inserted.rows[0])], summary });
+    }
 
     const transferTx = {
-      _id: txId,
       id: txId,
-      userId: userId,
+      _id: txId,
+      userId,
       title: `Transfer to ${toAccount}`,
       amount: numAmount,
       type: 'transfer',
@@ -507,63 +628,45 @@ app.post('/api/transactions/transfer', optionalAuth, async (req, res) => {
       from_account: fromAccount,
       to_account: toAccount,
       category: 'Transfer',
-      date: new Date(),
+      date: new Date().toISOString(),
       notes: memo,
       created_at: new Date().toISOString()
     };
-
-    const isConnected = mongoose.connection.readyState === 1;
-
-    if (isConnected) {
-      const createdTransfer = await Transaction.create(transferTx);
-      const allTx = await Transaction.find(userId ? { userId } : {});
-      const summary = calculateSummary(allTx);
-      return res.json({ success: true, transactions: [createdTransfer], summary });
-    } else {
-      localDemoStore.unshift(transferTx);
-      const summary = calculateSummary(localDemoStore);
-      return res.json({ success: true, transactions: [transferTx], summary });
-    }
+    localTransactions.unshift(transferTx);
+    const userAll = localTransactions.filter((t) => t.userId === userId);
+    return res.json({ success: true, transactions: [transferTx], summary: calculateSummary(userAll) });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    return res.status(500).json({ success: false, error: 'Failed to process transfer.' });
   }
 });
 
-// Delete a Transaction
-app.delete('/api/transactions/:id', optionalAuth, async (req, res) => {
+app.delete('/api/transactions/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const isConnected = mongoose.connection.readyState === 1;
-    const userId = await getActiveOrDefaultUserId(req);
+    const userId = req.user.id;
 
-    if (isConnected) {
-      const deleteQuery = {
-        $or: [{ _id: id }, { id: id }]
-      };
-      if (userId) {
-        deleteQuery.userId = userId;
-      }
-
-      const deleted = await Transaction.findOneAndDelete(deleteQuery);
-
-      if (!deleted) {
+    if (dbReady) {
+      const deleted = await query(
+        'DELETE FROM transactions WHERE id = $1 AND user_id = $2 RETURNING id',
+        [id, userId]
+      );
+      if (deleted.rows.length === 0) {
         return res.status(404).json({ success: false, error: 'Transaction not found or unauthorized.' });
       }
-
-      const allTx = await Transaction.find(userId ? { userId } : {});
-      const summary = calculateSummary(allTx);
-      return res.json({ success: true, message: 'Transaction permanently deleted from MongoDB Atlas.', summary });
-    } else {
-      const initialLength = localDemoStore.length;
-      localDemoStore = localDemoStore.filter((t) => t._id !== id && t.id !== id);
-      if (localDemoStore.length === initialLength) {
-        return res.status(404).json({ success: false, error: 'Transaction not found.' });
-      }
-      const summary = calculateSummary(localDemoStore);
-      return res.json({ success: true, message: 'Transaction deleted successfully.', summary });
+      const allRes = await query('SELECT * FROM transactions WHERE user_id = $1', [userId]);
+      const summary = calculateSummary(allRes.rows.map(formatTransaction));
+      return res.json({ success: true, message: 'Transaction permanently deleted from Neon Postgres.', summary });
     }
+
+    const idx = localTransactions.findIndex((t) => (t.id === id || t._id === id) && t.userId === userId);
+    if (idx === -1) {
+      return res.status(404).json({ success: false, error: 'Transaction not found.' });
+    }
+    localTransactions.splice(idx, 1);
+    const userAll = localTransactions.filter((t) => t.userId === userId);
+    return res.json({ success: true, message: 'Transaction deleted successfully.', summary: calculateSummary(userAll) });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    return res.status(500).json({ success: false, error: 'Failed to delete transaction.' });
   }
 });
 
@@ -572,10 +675,9 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Start Server locally if run directly
 if (require.main === module) {
   app.listen(PORT, () => {
-    console.log(`🚀 Student Expense Tracker server running at: http://localhost:${PORT}`);
+    console.log(`PocketTrack server running at: http://localhost:${PORT}`);
   });
 }
 

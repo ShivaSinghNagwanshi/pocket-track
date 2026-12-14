@@ -1,43 +1,21 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PocketTrack — Student Multi-Account Finance & Pocket Money Manager</title>
-  <meta name="description" content="Cloud-connected student pocket money and expense tracker with dual UPI and Cash accounts, visual analytics, and MongoDB Atlas persistence.">
-  
-  <!-- Google Fonts: Plus Jakarta Sans -->
+  <title>PocketTrack: Student Multi-Account Ledger</title>
+  <meta name="description" content="Student pocket money and expense ledger with dual UPI and Cash accounts, budget pacing, split bills, and Neon Postgres persistence.">
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  
-  <!-- Font Awesome 6 Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  
-  <!-- Tailwind CSS via CDN -->
+
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Chart.js via CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  
-  <!-- Canvas Confetti -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
-
-  <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="/style.css">
-
-  <!-- Progressive Web App (PWA) Meta & Manifest -->
-  <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#4f46e5">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="PocketTrack">
-  <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
-
-  <!-- Tailwind Configuration -->
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -45,795 +23,1061 @@
         extend: {
           fontFamily: {
             sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
-            },
-            upi: {
-              DEFAULT: '#0284c7',
-              light: '#38bdf8',
-              dark: '#0369a1'
-            },
-            cash: {
-              DEFAULT: '#059669',
-              light: '#34d399',
-              dark: '#047857'
-            }
-          },
-          boxShadow: {
-            'glow-indigo': '0 0 25px -5px rgba(99, 102, 241, 0.35)',
-            'glow-sky': '0 0 25px -5px rgba(2, 132, 199, 0.35)',
-            'glow-emerald': '0 0 25px -5px rgba(5, 150, 105, 0.35)',
-            'glow-rose': '0 0 25px -5px rgba(225, 29, 72, 0.35)'
+            mono: ['"JetBrains Mono"', 'monospace']
           }
         }
       }
-    }
+    };
   </script>
+
+  <!-- Custom Design System -->
+  <link rel="stylesheet" href="/style.css">
+
+  <!-- PWA Meta & Manifest -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0D7A6F">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="PocketTrack">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
 </head>
+<body class="min-h-screen flex flex-col">
 
-<body class="bg-ambient-light text-slate-800 dark:text-slate-100 min-h-screen font-sans transition-colors duration-300">
+  <!-- Compact Sticky Top Bar -->
+  <header class="sticky top-0 z-40 border-b" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
 
-  <!-- Main Container -->
-  <div class="min-h-screen flex flex-col">
-    
-    <!-- Top Header -->
-    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        
-        <!-- Logo & Branding -->
-        <div class="flex items-center gap-3 shrink-0 cursor-pointer" onclick="window.app.switchView('dashboard')">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 via-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-glow-indigo">
-            <i class="fa-solid fa-graduation-cap text-lg"></i>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 dark:from-brand-400 dark:to-purple-400 bg-clip-text text-transparent">PocketTrack</span>
-              <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">CLOUD</span>
-            </div>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium hidden sm:block">UPI, Cash & Pocket Money Manager</p>
-          </div>
-        </div>
+      <button type="button" id="brandHomeBtn" class="tactile-press flex items-center gap-2.5 min-h-[44px] pr-2 rounded-lg text-left" aria-label="PocketTrack Home">
+        <span class="w-9 h-9 rounded-lg flex items-center justify-center text-white shrink-0" style="background-color: var(--accent);">
+          <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
+        </span>
+        <span class="font-extrabold text-base sm:text-lg tracking-tight" style="color: var(--text-primary);">PocketTrack</span>
+      </button>
 
-        <!-- Right Controls: Status, Install, User Account, Theme -->
-        <div class="flex items-center gap-2 sm:gap-3">
-          
-          <!-- Cloud DB Status Badge -->
-          <div id="cloudStatusBadge" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/80 transition" title="Connected to MongoDB Atlas Cloud Database">
-            <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 live-indicator"></span>
-            <span id="cloudStatusText" class="text-[11px] font-bold">MongoDB Atlas</span>
-          </div>
+      <!-- Tablet & Desktop Navigation (>= 640px) -->
+      <nav aria-label="Primary navigation" class="hidden sm:flex items-center gap-1 overflow-x-auto">
+        <button type="button" id="navTabDashboard" data-view="dashboard" class="top-nav-btn nav-active">
+          <i class="fa-solid fa-house text-xs" aria-hidden="true"></i>
+          <span>Home</span>
+        </button>
+        <button type="button" id="navTabAdd" data-view="add" class="top-nav-btn">
+          <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+          <span>Record</span>
+        </button>
+        <button type="button" id="navTabTransfer" data-view="transfer" class="top-nav-btn">
+          <i class="fa-solid fa-right-left text-xs" aria-hidden="true"></i>
+          <span>Transfer</span>
+        </button>
+        <button type="button" id="navTabAnalytics" data-view="analytics" class="top-nav-btn">
+          <i class="fa-solid fa-chart-simple text-xs" aria-hidden="true"></i>
+          <span>Analytics</span>
+        </button>
+        <button type="button" id="navTabHistory" data-view="history" class="top-nav-btn">
+          <i class="fa-solid fa-receipt text-xs" aria-hidden="true"></i>
+          <span>Passbook</span>
+        </button>
+        <button type="button" id="navTabSettings" data-view="settings" class="top-nav-btn">
+          <i class="fa-solid fa-sliders text-xs" aria-hidden="true"></i>
+          <span>Settings</span>
+        </button>
+      </nav>
 
-          <!-- Install App Button (PWA) -->
-          <button id="installAppBtn" class="px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 transition flex items-center gap-1.5" title="Install PocketTrack as an App">
-            <i class="fa-solid fa-download"></i>
-            <span class="hidden sm:inline">Install</span>
-          </button>
+      <!-- Right Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" id="themeToggleBtn" aria-label="Toggle color theme" class="tactile-press w-11 h-11 rounded-xl flex items-center justify-center ledger-subtle" style="color: var(--text-secondary);">
+          <i id="themeIcon" class="fa-solid fa-moon text-sm" aria-hidden="true"></i>
+        </button>
 
-          <!-- User Account Pill -->
-          <button id="authBtn" class="px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/80 text-brand-700 dark:text-brand-300 border border-indigo-200 dark:border-indigo-800/80 transition flex items-center gap-1.5" title="Account & Preferences">
-            <i id="authBtnIcon" class="fa-solid fa-circle-user text-brand-600 dark:text-brand-400"></i>
-            <span id="authBtnText">Prince</span>
-          </button>
+        <button type="button" id="mobileSettingsBtn" aria-label="Open Settings" class="sm:hidden tactile-press w-11 h-11 rounded-xl flex items-center justify-center ledger-subtle" style="color: var(--text-secondary);">
+          <i class="fa-solid fa-sliders text-sm" aria-hidden="true"></i>
+        </button>
 
-          <!-- Theme Toggle -->
-          <button id="themeToggleBtn" aria-label="Toggle Theme" class="w-8 h-8 rounded-xl flex items-center justify-center bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition">
-            <i id="themeIcon" class="fa-solid fa-moon text-xs"></i>
-          </button>
-
-        </div>
-
+        <button type="button" id="authBtn" aria-label="Account and sign in" class="tactile-press min-w-[44px] min-h-[44px] px-2.5 min-[420px]:px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border" style="background-color: var(--accent-subtle); color: var(--accent-text); border-color: transparent;">
+          <i id="authBtnIcon" class="fa-solid fa-circle-user text-sm" aria-hidden="true"></i>
+          <span id="authBtnText" class="hidden min-[420px]:inline max-w-[110px] truncate">Guest Sandbox</span>
+        </button>
       </div>
 
-      <!-- Prominent Multi-View Navigation Bar (Visible on ALL devices) -->
-      <div class="border-t border-slate-200/60 dark:border-slate-800/60 bg-slate-50/70 dark:bg-slate-900/70">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5">
-          <nav id="appNav" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto text-xs font-bold scrollbar-none py-0.5">
-            <button id="navTabDashboard" onclick="window.app.switchView('dashboard')" class="px-3.5 py-1.5 rounded-xl border border-transparent transition flex items-center gap-2 nav-tab-active font-extrabold whitespace-nowrap shadow-sm">
-              <i class="fa-solid fa-house"></i>
-              <span>Home</span>
-            </button>
-            <button id="navTabAdd" onclick="window.app.switchView('add')" class="px-3.5 py-1.5 rounded-xl border border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-2 whitespace-nowrap font-bold">
-              <i class="fa-solid fa-circle-plus text-brand-600 dark:text-brand-400"></i>
-              <span>Record</span>
-            </button>
-            <button id="navTabTransfer" onclick="window.app.switchView('transfer')" class="px-3.5 py-1.5 rounded-xl border border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-2 whitespace-nowrap font-bold">
-              <i class="fa-solid fa-right-left text-sky-500"></i>
-              <span>Transfer</span>
-            </button>
-            <button id="navTabAnalytics" onclick="window.app.switchView('analytics')" class="px-3.5 py-1.5 rounded-xl border border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-2 whitespace-nowrap font-bold">
-              <i class="fa-solid fa-chart-simple text-purple-500"></i>
-              <span>Analytics</span>
-            </button>
-            <button id="navTabHistory" onclick="window.app.switchView('history')" class="px-3.5 py-1.5 rounded-xl border border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-2 whitespace-nowrap font-bold">
-              <i class="fa-solid fa-receipt text-emerald-500"></i>
-              <span>Passbook</span>
-            </button>
-            <button id="navTabSettings" onclick="window.app.switchView('settings')" class="px-3.5 py-1.5 rounded-xl border border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-2 whitespace-nowrap font-bold">
-              <i class="fa-solid fa-gear text-slate-400"></i>
-              <span>Settings</span>
-            </button>
-          </nav>
-        </div>
-      </div>
-    </header>
+    </div>
+  </header>
 
-    <!-- Sub-Header: Greetings & Currency -->
-    <div class="bg-white/40 dark:bg-slate-900/40 border-b border-slate-200/50 dark:border-slate-800/50 py-2">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between text-xs">
-        <div class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span id="userWelcomeText" class="font-bold">Welcome back, <strong class="text-brand-600 dark:text-brand-400 font-extrabold">Prince</strong>! Permanent MongoDB Atlas sync active.</span>
-        </div>
-        <div class="flex items-center gap-3 text-slate-400">
-          <span id="headerDateDisplay" class="font-medium hidden sm:inline"></span>
-          <span class="text-slate-300 dark:text-slate-700 hidden sm:inline">•</span>
-          <span id="activeCurrencyDisplay" class="font-bold text-brand-600 dark:text-brand-400">₹ (INR)</span>
-        </div>
+  <!-- Context Strip -->
+  <div class="border-b py-2" style="background-color: var(--bg-subtle); border-color: var(--border-subtle);">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="cloudStatusDot" class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--cash);"></span>
+        <span id="userWelcomeText" class="font-semibold truncate" style="color: var(--text-secondary);">Guest Sandbox</span>
+        <span class="hidden sm:inline" style="color: var(--border-strong);">|</span>
+        <span id="cloudStatusText" class="hidden sm:inline font-semibold" style="color: var(--text-muted);">Neon Postgres</span>
+      </div>
+      <div class="flex items-center gap-2.5 shrink-0 tabular-mono">
+        <span id="headerDateDisplay" class="hidden md:inline text-[11px]" style="color: var(--text-muted);"></span>
+        <span id="activeCurrencyDisplay" class="font-bold text-xs px-2 py-0.5 rounded-md ledger-surface" style="color: var(--accent-text);">₹ INR</span>
       </div>
     </div>
+  </div>
 
-    <!-- Main Dynamic Views Container -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-8">
-      
-      <!-- ================================================================= -->
-      <!-- VIEW 1: HOME PAGE (ONLY SHOWS UPI, CASH & TOTAL POCKET MONEY) -->
-      <!-- ================================================================= -->
-      <section id="viewDashboard" class="app-view active-view space-y-8 max-w-5xl mx-auto">
-        
-        <!-- Header Title -->
-        <div class="text-center sm:text-left">
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Financial Overview</h1>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Live balances across your dual student wallets & pocket allowance</p>
+  <!-- Main Dynamic Views -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8 pb-28 sm:pb-10">
+
+    <!-- =============================================================== -->
+    <!-- VIEW 1: HOME / DASHBOARD                                        -->
+    <!-- =============================================================== -->
+    <section id="viewDashboard" class="app-view active-view space-y-6 max-w-5xl mx-auto">
+
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 class="fluid-h1 font-extrabold" style="color: var(--text-primary);">Student Ledger</h1>
+          <p class="text-xs sm:text-sm mt-1" style="color: var(--text-muted);">Available cash, digital UPI balance, monthly spend pacing, and recent entries.</p>
         </div>
-
-        <!-- The 3 Core Balance Cards Requested By User -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-          
-          <!-- CARD 1: UPI BALANCE -->
-          <div class="glass-panel card-glow-upi rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between shadow-lg">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">UPI Balance</span>
-                <p class="text-[11px] text-slate-400">Online digital funds</p>
-              </div>
-              <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xl font-bold shadow-sm">
-                <i class="fa-solid fa-mobile-screen"></i>
-              </div>
-            </div>
-            <div>
-              <div id="statUpiBalance" class="text-3xl sm:text-4xl font-black text-sky-700 dark:text-sky-300 tracking-tight">₹0.00</div>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1.5 font-medium">
-                <i class="fa-solid fa-qrcode text-sky-500"></i>
-                <span>GPay • PhonePe • Paytm</span>
-              </p>
-            </div>
-          </div>
-
-          <!-- CARD 2: CASH BALANCE -->
-          <div class="glass-panel card-glow-cash rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between shadow-lg">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Cash Balance</span>
-                <p class="text-[11px] text-slate-400">Physical money in pocket</p>
-              </div>
-              <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl font-bold shadow-sm">
-                <i class="fa-solid fa-money-bill-wave"></i>
-              </div>
-            </div>
-            <div>
-              <div id="statCashBalance" class="text-3xl sm:text-4xl font-black text-emerald-700 dark:text-emerald-300 tracking-tight">₹0.00</div>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1.5 font-medium">
-                <i class="fa-solid fa-wallet text-emerald-500"></i>
-                <span>Cash in Pocket / Hostel</span>
-              </p>
-            </div>
-          </div>
-
-          <!-- CARD 3: TOTAL POCKET MONEY -->
-          <div class="glass-panel card-glow-pocket rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between shadow-lg">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Total Pocket Money</span>
-                <p class="text-[11px] text-slate-400">Allowance received</p>
-              </div>
-              <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center text-xl font-bold shadow-sm">
-                <i class="fa-solid fa-hand-holding-dollar"></i>
-              </div>
-            </div>
-            <div>
-              <div id="statPocketMoneyTotal" class="text-3xl sm:text-4xl font-black text-brand-700 dark:text-brand-300 tracking-tight">₹0.00</div>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1.5 font-medium">
-                <i class="fa-solid fa-piggy-bank text-brand-500"></i>
-                <span>From Parents, Relatives & Gifts</span>
-              </p>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- Quick Action Jump Buttons (Instant Access to other sections) -->
-        <div class="pt-4 space-y-3">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Quick Actions</h2>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            
-            <button onclick="window.app.switchView('add', { type: 'expense' })" class="glass-panel p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-rose-400 dark:hover:border-rose-800 hover:shadow-lg transition flex flex-col items-center justify-center gap-2 text-center group">
-              <div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl group-hover:scale-110 transition">
-                <i class="fa-solid fa-minus"></i>
-              </div>
-              <span class="text-xs font-extrabold text-slate-900 dark:text-white">Record Expense</span>
-              <span class="text-[10px] text-slate-400">Food, metro, books</span>
-            </button>
-
-            <button onclick="window.app.switchView('add', { type: 'income' })" class="glass-panel p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-800 hover:shadow-lg transition flex flex-col items-center justify-center gap-2 text-center group">
-              <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl group-hover:scale-110 transition">
-                <i class="fa-solid fa-plus"></i>
-              </div>
-              <span class="text-xs font-extrabold text-slate-900 dark:text-white">Add Pocket Money</span>
-              <span class="text-[10px] text-slate-400">Receive allowance</span>
-            </button>
-
-            <button onclick="window.app.switchView('transfer')" class="glass-panel p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-800 hover:shadow-lg transition flex flex-col items-center justify-center gap-2 text-center group">
-              <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xl group-hover:scale-110 transition">
-                <i class="fa-solid fa-right-left"></i>
-              </div>
-              <span class="text-xs font-extrabold text-slate-900 dark:text-white">ATM Transfer</span>
-              <span class="text-[10px] text-slate-400">UPI ⇄ Cash withdrawal</span>
-            </button>
-
-            <button onclick="window.app.switchView('history')" class="glass-panel p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-800 hover:shadow-lg transition flex flex-col items-center justify-center gap-2 text-center group">
-              <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center text-xl group-hover:scale-110 transition">
-                <i class="fa-solid fa-receipt"></i>
-              </div>
-              <span class="text-xs font-extrabold text-slate-900 dark:text-white">View Passbook</span>
-              <span class="text-[10px] text-slate-400">Complete statement</span>
-            </button>
-
-          </div>
-        </div>
-
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- VIEW 2: RECORD / ADD TRANSACTION (EXPENSE & POCKET MONEY) -->
-      <!-- ================================================================= -->
-      <section id="viewAdd" class="app-view space-y-6 max-w-2xl mx-auto">
-        
-        <div class="glass-panel rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-4">
-          <div>
-            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">Record Transaction</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Log an expense or pocket money deposit permanently into MongoDB</p>
-          </div>
-          <button onclick="window.app.switchView('dashboard')" class="text-xs font-bold text-brand-600 hover:underline flex items-center gap-1">
-            <i class="fa-solid fa-arrow-left"></i>
-            <span>Back Home</span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="installAppBtn" class="hidden tactile-press min-h-[44px] px-3.5 rounded-xl text-xs font-bold ledger-subtle flex items-center gap-2" style="color: var(--text-primary);">
+            <i class="fa-solid fa-download" style="color: var(--accent-text);" aria-hidden="true"></i>
+            <span>Install App</span>
+          </button>
+          <button type="button" data-jump="add" data-type="expense" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white flex items-center gap-2" style="background-color: var(--accent);">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            <span>Quick Log</span>
           </button>
         </div>
+      </div>
 
-        <!-- Add Form Container -->
-        <div class="glass-panel rounded-3xl p-5 sm:p-7 border border-slate-200/80 dark:border-slate-800 shadow-xl space-y-6">
-          
-          <!-- Quick Presets -->
+      <!-- Guest Sandbox Notice (shown only when not signed in) -->
+      <div id="guestBanner" class="hidden ledger-surface rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="border-color: var(--accent);">
+        <div class="flex items-start gap-3">
+          <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background-color: var(--accent-subtle); color: var(--accent-text);">
+            <i class="fa-solid fa-shield-halved text-sm" aria-hidden="true"></i>
+          </span>
           <div>
-            <span class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Campus Quick Presets</span>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" class="preset-chip text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition" data-title="Canteen Chai & Samosa" data-amount="30" data-cat="Food & Canteen" data-acc="UPI" data-type="expense">☕ Chai ₹30</button>
-              <button type="button" class="preset-chip text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition" data-title="Canteen Lunch Thali" data-amount="90" data-cat="Food & Canteen" data-acc="Cash" data-type="expense">🍱 Lunch ₹90</button>
-              <button type="button" class="preset-chip text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition" data-title="Metro Card Recharge" data-amount="200" data-cat="Transport & Metro" data-acc="UPI" data-type="expense">🚇 Metro ₹200</button>
-              <button type="button" class="preset-chip text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition" data-title="College Photocopy & Printout" data-amount="40" data-cat="College & Academics" data-acc="Cash" data-type="expense">📄 Print ₹40</button>
-              <button type="button" class="preset-chip text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 transition" data-title="Pocket Money from Parents" data-amount="3000" data-cat="Pocket Money" data-acc="UPI" data-type="income">💵 Allowance ₹3k</button>
-            </div>
+            <p class="text-xs sm:text-sm font-bold" style="color: var(--text-primary);">Local Guest Sandbox Active</p>
+            <p class="text-xs mt-0.5" style="color: var(--text-muted);">Entries stay in your browser until you sign in with Email OTP to sync to Neon Postgres.</p>
           </div>
-
-          <!-- Transaction Form -->
-          <form id="transactionForm" class="space-y-5">
-            <input type="hidden" id="txType" value="expense">
-            <input type="hidden" id="txAccount" value="UPI">
-
-            <!-- Type Selector: Expense vs Pocket Money -->
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Type</label>
-              <div class="grid grid-cols-2 gap-2 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
-                <button type="button" id="btnTypeExpense" class="py-2.5 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 bg-rose-600 text-white shadow-sm shadow-rose-600/30">
-                  <i class="fa-solid fa-arrow-down"></i>
-                  <span>Expense (Spent)</span>
-                </button>
-                <button type="button" id="btnTypeIncome" class="py-2.5 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-                  <i class="fa-solid fa-arrow-up"></i>
-                  <span>Pocket Money (Received)</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Account Selector: UPI vs Cash -->
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Wallet / Account</label>
-              <div class="grid grid-cols-2 gap-3">
-                <label id="accountLabelUPI" class="cursor-pointer border-2 border-sky-500 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 rounded-xl p-3 flex items-center gap-3 transition shadow-sm">
-                  <input type="radio" name="txAccountRadio" value="UPI" checked class="hidden">
-                  <div class="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
-                    <i class="fa-solid fa-mobile-screen"></i>
-                  </div>
-                  <div>
-                    <span class="block text-xs font-bold">UPI Account</span>
-                    <span class="text-[10px] text-sky-600/70 dark:text-sky-400/70">PhonePe / GPay / Paytm</span>
-                  </div>
-                </label>
-
-                <label id="accountLabelCash" class="cursor-pointer border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl p-3 flex items-center gap-3 transition">
-                  <input type="radio" name="txAccountRadio" value="Cash" class="hidden">
-                  <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                    <i class="fa-solid fa-money-bill-wave"></i>
-                  </div>
-                  <div>
-                    <span class="block text-xs font-bold">Physical Cash</span>
-                    <span class="text-[10px] text-slate-400">Cash in Pocket</span>
-                  </div>
-                </label>
-              </div>
-            </div>
-
-            <!-- Description -->
-            <div>
-              <label for="txTitle" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Description <span class="text-rose-500">*</span></label>
-              <input type="text" id="txTitle" placeholder="e.g. Canteen Lunch, Books, Hostel Rent" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-brand-500 focus:outline-none">
-            </div>
-
-            <!-- Amount & Category -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label for="txAmount" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Amount <span class="text-rose-500">*</span></label>
-                <div class="relative">
-                  <span id="amountSymbolPrefix" class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 font-bold text-sm">₹</span>
-                  <input type="number" id="txAmount" min="0.01" step="any" placeholder="0.00" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-8 pr-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-brand-500 focus:outline-none">
-                </div>
-              </div>
-
-              <div>
-                <label for="txCategory" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Category <span class="text-rose-500">*</span></label>
-                <select id="txCategory" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none cursor-pointer">
-                  <!-- Populated via JS -->
-                </select>
-              </div>
-            </div>
-
-            <!-- Date & Notes -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label for="txDate" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Date</label>
-                <input type="date" id="txDate" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
-              </div>
-
-              <div>
-                <label for="txNotes" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Note (Optional)</label>
-                <input type="text" id="txNotes" placeholder="e.g. Shared with roommates" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
-              </div>
-            </div>
-
-            <div class="pt-2">
-              <button type="submit" id="submitBtn" class="w-full py-3.5 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white shadow-lg shadow-rose-600/25 active:scale-[0.99] transition flex items-center justify-center gap-2">
-                <i class="fa-solid fa-plus-circle"></i>
-                <span id="submitBtnText">Add Expense</span>
-              </button>
-            </div>
-          </form>
-
         </div>
-
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- VIEW 3: TRANSFER FUNDS (ATM CASH WITHDRAWAL / DEPOSIT) -->
-      <!-- ================================================================= -->
-      <section id="viewTransfer" class="app-view space-y-6 max-w-2xl mx-auto">
-        
-        <div class="glass-panel rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-4">
-          <div>
-            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">ATM Cash Transfer</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Shift funds between UPI and Cash without altering your total allowance</p>
-          </div>
-          <button onclick="window.app.switchView('dashboard')" class="text-xs font-bold text-brand-600 hover:underline flex items-center gap-1">
-            <i class="fa-solid fa-arrow-left"></i>
-            <span>Back Home</span>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="loadDemoBtn" class="tactile-press min-h-[44px] px-3.5 rounded-xl text-xs font-bold ledger-subtle" style="color: var(--text-primary);">
+            Load Sample Month
+          </button>
+          <button type="button" id="bannerSignInBtn" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">
+            Sign In
           </button>
         </div>
+      </div>
 
-        <div class="glass-panel rounded-3xl p-5 sm:p-7 border border-slate-200/80 dark:border-slate-800 shadow-xl space-y-6">
-          <form id="transferForm" class="space-y-5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label for="transferFrom" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Source Account (From)</label>
-                <select id="transferFrom" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-white">
-                  <option value="UPI" selected>UPI Online Wallet</option>
-                  <option value="Cash">Physical Cash</option>
-                </select>
-              </div>
-
-              <div>
-                <label for="transferTo" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Destination Account (To)</label>
-                <select id="transferTo" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-white">
-                  <option value="Cash" selected>Physical Cash (In Pocket)</option>
-                  <option value="UPI">UPI Online Wallet</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label for="transferAmount" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Transfer Amount <span class="text-rose-500">*</span></label>
-              <div class="relative">
-                <span id="transferCurrencyPrefix" class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 font-bold text-sm">₹</span>
-                <input type="number" id="transferAmount" min="1" step="1" placeholder="e.g. 500" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-8 pr-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-white">
-              </div>
-            </div>
-
-            <div>
-              <label for="transferNotes" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Note (Optional)</label>
-              <input type="text" id="transferNotes" placeholder="e.g. Withdrew from college SBI ATM" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white">
-            </div>
-
-            <div class="pt-2">
-              <button type="submit" class="w-full py-3.5 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white shadow-lg shadow-brand-500/25 transition">
-                Execute ATM Transfer
-              </button>
-            </div>
-          </form>
+      <!-- Loading State -->
+      <div id="dashboardLoadingState" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-8 ledger-surface rounded-2xl p-5 space-y-4">
+          <div class="skeleton-line h-4 w-32"></div>
+          <div class="skeleton-line h-10 w-44"></div>
+          <div class="skeleton-line h-3 w-full"></div>
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <div class="skeleton-line h-16"></div>
+            <div class="skeleton-line h-16"></div>
+          </div>
         </div>
+        <div class="lg:col-span-4 ledger-surface rounded-2xl p-5 space-y-4">
+          <div class="skeleton-line h-4 w-28"></div>
+          <div class="skeleton-line h-8 w-32"></div>
+          <div class="skeleton-line h-3 w-36"></div>
+        </div>
+      </div>
 
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- VIEW 4: ANALYTICS & VISUAL REPORTS -->
-      <!-- ================================================================= -->
-      <section id="viewAnalytics" class="app-view space-y-6">
-        
-        <div class="glass-panel rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <!-- Error State -->
+      <div id="dashboardErrorState" class="hidden ledger-surface rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" style="border-color: var(--expense);">
+        <div class="flex items-start gap-3">
+          <i class="fa-solid fa-circle-exclamation mt-0.5" style="color: var(--expense);" aria-hidden="true"></i>
           <div>
-            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-              <i class="fa-solid fa-chart-pie text-brand-600"></i>
-              <span>Spending Breakdown & Analytics</span>
-            </h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Visual insights on where your money goes</p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-bold">
-              <button id="chartFilterAll" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white transition">All</button>
-              <button id="chartFilterUPI" class="px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">UPI</button>
-              <button id="chartFilterCash" class="px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">Cash</button>
-            </div>
-
-            <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-bold">
-              <button id="chartViewDonut" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white transition" title="Donut View"><i class="fa-solid fa-circle-notch"></i></button>
-              <button id="chartViewBar" class="px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition" title="Bar Chart"><i class="fa-solid fa-chart-column"></i></button>
-            </div>
-
-            <button id="exportCsvBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5">
-              <i class="fa-solid fa-file-arrow-down text-brand-600"></i>
-              <span>Export CSV</span>
-            </button>
+            <p class="text-sm font-bold" style="color: var(--text-primary);">Could not load your ledger balances</p>
+            <p id="dashboardErrorText" class="text-xs mt-0.5" style="color: var(--text-muted);">Check your connection and try again.</p>
           </div>
         </div>
+        <button type="button" id="retryDashboardBtn" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white shrink-0" style="background-color: var(--accent);">
+          Retry
+        </button>
+      </div>
 
-        <!-- Main Chart & Leaderboard Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          
-          <div class="lg:col-span-7 glass-panel rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 flex flex-col items-center justify-center relative min-h-[380px]">
-            <div class="w-full max-w-sm aspect-square relative flex items-center justify-center">
-              <canvas id="expenseChart" class="w-full h-full"></canvas>
-              <div id="chartCenterOverlay" class="absolute flex flex-col items-center justify-center text-center pointer-events-none">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Spent</span>
-                <span id="chartCenterAmount" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">₹0</span>
-                <span id="chartCenterSubtext" class="text-[10px] text-slate-400">across accounts</span>
-              </div>
-            </div>
-            <div id="noDataChart" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-6 text-slate-400">
-              <i class="fa-solid fa-chart-pie text-4xl mb-2 text-slate-300 dark:text-slate-700"></i>
-              <p class="text-xs font-semibold">No expense records found yet.</p>
-              <button onclick="window.app.switchView('add')" class="mt-3 px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-600 text-white">Record Expense</button>
-            </div>
-          </div>
+      <!-- Reorganized Asymmetric Dashboard Grid -->
+      <div id="dashboardCardsGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
 
-          <div class="lg:col-span-5 glass-panel rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between space-y-4">
+        <!-- PRIMARY HERO LEDGER CARD (8 cols on desktop) -->
+        <article class="lg:col-span-8 ledger-surface rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100 dark:border-slate-800">
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Category Leaderboard</h3>
-                <span id="chartCategoryCount" class="text-[11px] font-bold text-brand-600 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-full">0 Categories</span>
-              </div>
-              <div id="categoryLeaderboard" class="space-y-3">
-                <!-- Populated via JS -->
-              </div>
-            </div>
-            
-            <div class="p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 text-xs text-brand-900 dark:text-brand-300">
-              <p class="font-bold mb-0.5"><i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i> Student Tip</p>
-              <p class="text-[11px] text-slate-600 dark:text-slate-400">Categorizing canteen meals vs college books helps you save before month-end!</p>
-            </div>
-          </div>
-
-        </div>
-
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- VIEW 5: PASSBOOK (FULL TRANSACTION STATEMENT) -->
-      <!-- ================================================================= -->
-      <section id="viewHistory" class="app-view space-y-5">
-        
-        <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 space-y-4">
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <div class="relative flex-1">
-              <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input type="text" id="searchInput" placeholder="Search transactions (e.g. Canteen, Metro)... (Ctrl+K)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-9 py-2 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <button id="clearSearchBtn" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 hidden text-xs">
-                <i class="fa-solid fa-xmark"></i>
-              </button>
-            </div>
-
-            <button onclick="window.app.switchView('add')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-500/20 transition flex items-center justify-center gap-1.5 shrink-0">
-              <i class="fa-solid fa-plus"></i>
-              <span>Add Record</span>
-            </button>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800/60">
-            <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-bold">
-              <button id="tabFilterAll" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white transition">All</button>
-              <button id="tabFilterUPI" class="px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"><i class="fa-solid fa-mobile-screen mr-1 text-[10px]"></i> UPI</button>
-              <button id="tabFilterCash" class="px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"><i class="fa-solid fa-money-bill mr-1 text-[10px]"></i> Cash</button>
+              <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Available Across Wallets</span>
+              <div id="statTotalBalance" class="fluid-hero-balance font-extrabold tabular-mono mt-1" style="color: var(--text-primary);">₹0.00</div>
+              <p class="text-xs mt-1.5" style="color: var(--text-muted);">
+                Allowance received: <strong id="statPocketMoneyTotal" class="tabular-mono" style="color: var(--text-primary);">₹0.00</strong>
+                <span> &middot; </span>
+                Spent: <strong id="statTotalSpent" class="tabular-mono" style="color: var(--expense);">₹0.00</strong>
+              </p>
             </div>
 
             <div class="flex items-center gap-2">
-              <select id="filterCategory" class="bg-slate-100 dark:bg-slate-800 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none cursor-pointer">
-                <option value="all">All Categories</option>
-              </select>
-
-              <select id="filterType" class="bg-slate-100 dark:bg-slate-800 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none cursor-pointer">
-                <option value="all">All Types</option>
-                <option value="expense">Expenses Only</option>
-                <option value="income">Pocket Money Only</option>
-                <option value="transfer">Transfers Only</option>
-              </select>
-
-              <select id="filterSort" class="bg-slate-100 dark:bg-slate-800 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none cursor-pointer">
-                <option value="date-desc">Newest First</option>
-                <option value="date-asc">Oldest First</option>
-                <option value="amount-desc">Highest Amount</option>
-                <option value="amount-asc">Lowest Amount</option>
-              </select>
+              <button type="button" data-jump="add" data-type="income" class="tactile-press min-h-[44px] px-3.5 rounded-xl text-xs font-bold flex items-center gap-1.5" style="background-color: var(--cash-subtle); color: var(--cash);">
+                <i class="fa-solid fa-plus text-[11px]" aria-hidden="true"></i>
+                <span>Add Allowance</span>
+              </button>
             </div>
           </div>
-        </div>
 
-        <!-- Transaction Cards -->
-        <div class="space-y-2.5">
-          <div class="flex items-center justify-between px-1">
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Entries Found: <span id="txCountBadge" class="text-slate-800 dark:text-white font-extrabold">0</span></span>
-            <span class="text-[11px] text-slate-400">Permanently saved in MongoDB Atlas</span>
-          </div>
-
-          <div id="transactionList" class="space-y-2.5">
-            <!-- Dynamically populated -->
-          </div>
-
-          <div id="emptyState" class="hidden glass-panel rounded-3xl p-10 text-center border border-slate-200/80 dark:border-slate-800 space-y-3">
-            <div class="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto text-xl">
-              <i class="fa-solid fa-receipt"></i>
+          <!-- Allowance Pacing Meter -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold" style="color: var(--text-secondary);">Pocket money used</span>
+              <span id="allowanceUsedPct" class="font-bold tabular-mono" style="color: var(--text-primary);">0%</span>
             </div>
-            <h4 class="text-sm font-bold text-slate-900 dark:text-white">No transactions match your search</h4>
-            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto">Try clearing your filters or record a new expense.</p>
-            <button onclick="window.app.switchView('add')" class="mt-2 px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 text-white">Record Transaction</button>
+            <div class="h-2.5 rounded-full overflow-hidden" style="background-color: var(--bg-subtle);">
+              <div id="allowanceProgressFill" class="h-full rounded-full meter-fill" style="width: 0%; background-color: var(--accent);"></div>
+            </div>
           </div>
-        </div>
 
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- VIEW 6: ACCOUNT & SETTINGS -->
-      <!-- ================================================================= -->
-      <section id="viewSettings" class="app-view space-y-6 max-w-2xl mx-auto">
-        
-        <div class="glass-panel rounded-3xl p-6 sm:p-7 border border-slate-200/80 dark:border-slate-800 shadow-xl space-y-6">
-          <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-            <div class="flex items-center gap-3.5">
-              <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand-600 to-indigo-500 text-white flex items-center justify-center text-xl font-black shadow-glow-indigo">
-                <span id="settingsUserAvatarLetter">P</span>
+          <!-- Dual Wallet Sub-Cards (Clickable -> Filtered Passbook) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <button type="button" id="upiWalletCard" class="ledger-subtle ledger-interactive tactile-press rounded-xl p-4 flex items-center justify-between gap-3 text-left min-h-[76px]">
+              <div class="min-w-0">
+                <span class="block text-xs font-bold uppercase tracking-wider" style="color: var(--upi);">UPI Wallet</span>
+                <span id="statUpiBalance" class="block fluid-balance font-extrabold tabular-mono mt-0.5" style="color: var(--text-primary);">₹0.00</span>
+                <span class="block text-[11px] mt-0.5" style="color: var(--text-muted);">Tap to filter UPI passbook</span>
               </div>
-              <div>
-                <h3 id="settingsUserName" class="text-base font-extrabold text-slate-900 dark:text-white">Prince Shrivastva</h3>
-                <p id="settingsUserEmail" class="text-xs text-slate-500 dark:text-slate-400">princeshrivastva12@gmail.com</p>
+              <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: var(--upi-subtle); color: var(--upi);">
+                <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
+              </span>
+            </button>
+
+            <button type="button" id="cashWalletCard" class="ledger-subtle ledger-interactive tactile-press rounded-xl p-4 flex items-center justify-between gap-3 text-left min-h-[76px]">
+              <div class="min-w-0">
+                <span class="block text-xs font-bold uppercase tracking-wider" style="color: var(--cash);">Cash in Hand</span>
+                <span id="statCashBalance" class="block fluid-balance font-extrabold tabular-mono mt-0.5" style="color: var(--text-primary);">₹0.00</span>
+                <span class="block text-[11px] mt-0.5" style="color: var(--text-muted);">Tap to filter Cash passbook</span>
               </div>
-            </div>
-            <button id="settingsAuthActionBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white transition">
-              Switch Account
+              <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: var(--cash-subtle); color: var(--cash);">
+                <i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i>
+              </span>
             </button>
           </div>
+        </article>
 
-          <!-- Currency Preference -->
-          <div class="space-y-2">
-            <label for="currencySelector" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Default Currency</label>
-            <div class="relative">
-              <select id="currencySelector" class="w-full appearance-none bg-slate-50 dark:bg-slate-800 text-xs font-bold px-3.5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer">
-                <option value="₹">INR (₹) — Indian Rupee</option>
-                <option value="$">USD ($) — US Dollar</option>
-                <option value="€">EUR (€) — Euro</option>
-                <option value="£">GBP (£) — British Pound</option>
-                <option value="AED">AED — UAE Dirham</option>
-              </select>
-              <i class="fa-solid fa-chevron-down text-xs text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-            </div>
-          </div>
-
-          <!-- Install App Card -->
-          <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-base shrink-0">
-                <i class="fa-solid fa-mobile-screen"></i>
-              </div>
-              <div>
-                <h4 class="text-xs font-bold text-emerald-900 dark:text-emerald-300">Install PocketTrack App</h4>
-                <p class="text-[11px] text-slate-600 dark:text-slate-400">Run as standalone app on your phone or PC</p>
-              </div>
-            </div>
-            <button onclick="window.app.openInstallModal()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shrink-0">
-              Install App
-            </button>
-          </div>
-
-          <!-- MongoDB Cloud Database Info -->
-          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
-            <div class="flex items-center justify-between">
-              <span class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                <i class="fa-solid fa-database text-emerald-500"></i> Cloud Database Status
-              </span>
-              <span class="text-emerald-600 font-bold flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 live-indicator"></span>
-                <span>MongoDB Atlas (Permanent)</span>
-              </span>
-            </div>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">All balances and transactions are stored directly in your MongoDB Atlas cloud database. Data is never erased.</p>
-          </div>
-
-        </div>
-
-      </section>
-
-    </main>
-
-    <!-- User Authentication Modal (Switch Account / Sign In / Register) -->
-    <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden">
-      <div id="authModalContent" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl transition-all transform scale-95 opacity-0 space-y-5">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-brand-600 to-purple-600 flex items-center justify-center text-white text-lg shadow-md">
-              <i class="fa-solid fa-shield-halved"></i>
-            </div>
+        <!-- MONTHLY BUDGET & DAILY SAFE SPEND CARD (4 cols on desktop) -->
+        <article class="lg:col-span-4 ledger-surface rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-2">
             <div>
-              <h3 id="authModalTitle" class="font-extrabold text-base text-slate-900 dark:text-white">Account & Cloud Sync</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Saved permanently in MongoDB Atlas</p>
+              <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-text);">Monthly Budget</span>
+              <p id="budgetMonthLabel" class="text-xs mt-0.5" style="color: var(--text-muted);">This month</p>
+            </div>
+            <button type="button" id="toggleBudgetEditBtn" class="tactile-press min-h-[36px] px-2.5 rounded-lg text-xs font-bold ledger-subtle" style="color: var(--text-primary);">
+              Edit Cap
+            </button>
+          </div>
+
+          <!-- Inline Budget Cap Editor -->
+          <form id="budgetEditForm" class="hidden space-y-2">
+            <label for="budgetCapInput" class="block text-xs font-semibold" style="color: var(--text-secondary);">Monthly spending limit</label>
+            <div class="flex items-center gap-2">
+              <input type="number" id="budgetCapInput" min="1" step="any" placeholder="6000" class="ledger-input tabular-mono">
+              <button type="submit" class="tactile-press min-h-[44px] px-3.5 rounded-xl text-xs font-bold text-white shrink-0" style="background-color: var(--accent);">Save</button>
+            </div>
+          </form>
+
+          <!-- Budget Unset State -->
+          <div id="budgetUnsetState" class="space-y-3 py-1">
+            <p class="text-sm font-bold" style="color: var(--text-primary);">No monthly spending cap set</p>
+            <p class="text-xs" style="color: var(--text-muted);">Set a monthly target to calculate your daily safe spending allowance.</p>
+            <button type="button" id="setFirstBudgetBtn" class="tactile-press w-full min-h-[44px] rounded-xl text-xs font-bold ledger-subtle" style="color: var(--accent-text);">
+              Set Monthly Target
+            </button>
+          </div>
+
+          <!-- Budget Active State -->
+          <div id="budgetActiveState" class="hidden space-y-3">
+            <div>
+              <div id="budgetDailySafe" class="fluid-balance font-extrabold tabular-mono" style="color: var(--text-primary);">₹0.00</div>
+              <p id="budgetDailyLabel" class="text-xs mt-0.5" style="color: var(--text-muted);">daily safe spend remaining</p>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs tabular-mono">
+                <span style="color: var(--text-muted);">Spent: <strong id="budgetMonthSpent" style="color: var(--text-primary);">₹0</strong></span>
+                <span style="color: var(--text-muted);">Cap: <strong id="budgetCapDisplay" style="color: var(--text-primary);">₹0</strong></span>
+              </div>
+              <div class="h-2 rounded-full overflow-hidden" style="background-color: var(--bg-subtle);">
+                <div id="budgetProgressFill" class="h-full rounded-full meter-fill" style="width: 0%; background-color: var(--cash);"></div>
+              </div>
+              <p id="budgetRemainingText" class="text-xs font-semibold" style="color: var(--text-secondary);"></p>
             </div>
           </div>
-          <button id="closeAuthModalBtn" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition">
-            <i class="fa-solid fa-xmark"></i>
+
+          <button type="button" data-jump="transfer" class="tactile-press w-full min-h-[44px] px-3.5 rounded-xl text-xs font-bold ledger-subtle flex items-center justify-between gap-2" style="color: var(--text-primary);">
+            <span class="flex items-center gap-2">
+              <i class="fa-solid fa-right-left" style="color: var(--upi);" aria-hidden="true"></i>
+              <span>UPI to Cash Transfer</span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-[11px]" style="color: var(--text-muted);" aria-hidden="true"></i>
+          </button>
+        </article>
+
+      </div>
+
+      <!-- Recent Activity Preview (Last 5 Transactions) -->
+      <div id="homeRecentSection" class="ledger-surface rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-extrabold" style="color: var(--text-primary);">Recent Activity</h2>
+            <p class="text-xs mt-0.5" style="color: var(--text-muted);">Latest entries across UPI and Cash</p>
+          </div>
+          <button type="button" data-jump="history" class="tactile-press min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5" style="color: var(--accent-text);">
+            <span>Full Passbook</span>
+            <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
           </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-bold">
-          <button type="button" id="tabAuthLogin" class="py-2 rounded-lg bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white transition font-bold">Sign In</button>
-          <button type="button" id="tabAuthSignup" class="py-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">Create Account</button>
-        </div>
+        <div id="homeRecentList" class="divide-y" style="border-color: var(--border-subtle);"></div>
 
-        <div id="authErrorAlert" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-400 text-xs font-semibold flex items-center gap-2">
-          <i class="fa-solid fa-circle-exclamation shrink-0"></i>
-          <span id="authErrorMsg">Error message</span>
-        </div>
-
-        <form id="authForm" class="space-y-4">
-          <div id="authNameField" class="hidden">
-            <label for="authName" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Full Name</label>
-            <input type="text" id="authName" placeholder="e.g. Prince Shrivastva" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white">
-          </div>
-
-          <div>
-            <label for="authEmail" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Email Address</label>
-            <input type="email" id="authEmail" placeholder="your.name@student.college.edu" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white">
-          </div>
-
-          <div>
-            <label for="authPassword" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Password</label>
-            <input type="password" id="authPassword" placeholder="Minimum 6 characters" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white">
-          </div>
-
-          <div class="pt-2 space-y-2">
-            <button type="submit" id="authSubmitBtn" class="w-full py-2.5 rounded-xl font-bold text-xs bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-500/25 transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-arrow-right-to-bracket"></i>
-              <span id="authSubmitText">Sign In</span>
+        <div id="dashboardEmptyNotice" class="hidden py-6 text-center space-y-3">
+          <p class="text-sm font-bold" style="color: var(--text-primary);">No transactions recorded yet</p>
+          <p class="text-xs max-w-sm mx-auto" style="color: var(--text-muted);">Add your pocket money allowance or log your first expense to start tracking.</p>
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button type="button" data-jump="add" data-type="income" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">
+              Add Pocket Money
             </button>
-            <button type="button" id="continueGuestBtn" class="w-full py-2 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-              Close
+            <button type="button" data-jump="add" data-type="expense" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold ledger-subtle" style="color: var(--text-primary);">
+              Log Expense
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- VIEW 2: RECORD TRANSACTION (WITH SPLIT BILL & CUSTOM PRESETS)   -->
+    <!-- =============================================================== -->
+    <section id="viewAdd" class="app-view space-y-5 max-w-2xl mx-auto">
+
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold" style="color: var(--text-primary);">Record Transaction</h2>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Log an expense, split a shared bill, or add pocket money.</p>
+        </div>
+        <button type="button" data-jump="dashboard" class="tactile-press min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5" style="color: var(--accent-text);">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          <span>Home</span>
+        </button>
+      </div>
+
+      <div class="ledger-surface rounded-2xl p-5 sm:p-6 space-y-5">
+
+        <!-- Quick Presets (Built-in + User Saved) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Quick Presets</span>
+            <button type="button" id="saveCustomPresetBtn" class="tactile-press min-h-[36px] px-2.5 rounded-lg text-xs font-bold" style="color: var(--accent-text);">
+              + Save Current as Preset
+            </button>
+          </div>
+          <div id="presetChipsContainer" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <form id="transactionForm" class="space-y-4">
+          <input type="hidden" id="txType" value="expense">
+          <input type="hidden" id="txAccount" value="UPI">
+
+          <!-- Sliding Segmented Control: Expense / Income -->
+          <div>
+            <span class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Entry Type</span>
+            <div id="txTypeSegment" class="segmented-control" data-active-index="0" role="tablist" aria-label="Transaction Type">
+              <div class="segmented-pill" aria-hidden="true"></div>
+              <button type="button" id="btnTypeExpense" role="tab" aria-selected="true" class="segmented-btn">
+                <i class="fa-solid fa-arrow-down text-xs" style="color: var(--expense);" aria-hidden="true"></i>
+                <span>Expense</span>
+              </button>
+              <button type="button" id="btnTypeIncome" role="tab" aria-selected="false" class="segmented-btn">
+                <i class="fa-solid fa-arrow-up text-xs" style="color: var(--cash);" aria-hidden="true"></i>
+                <span>Pocket Money</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Wallet / Account -->
+          <div>
+            <span class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Account</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label id="accountLabelUPI" class="tactile-press min-h-[56px] rounded-xl p-3 border-2 flex items-center gap-3" style="border-color: var(--upi); background-color: var(--upi-subtle);">
+                <input type="radio" name="txAccountRadio" value="UPI" checked class="sr-only">
+                <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background-color: var(--bg-surface); color: var(--upi);">
+                  <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
+                </span>
+                <span>
+                  <span class="block text-xs font-bold" style="color: var(--text-primary);">UPI Account</span>
+                  <span class="block text-[11px]" style="color: var(--text-muted);">Digital wallet</span>
+                </span>
+              </label>
+
+              <label id="accountLabelCash" class="tactile-press min-h-[56px] rounded-xl p-3 border-2 flex items-center gap-3" style="border-color: var(--border-subtle); background-color: var(--bg-subtle);">
+                <input type="radio" name="txAccountRadio" value="Cash" class="sr-only">
+                <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background-color: var(--bg-surface); color: var(--cash);">
+                  <i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i>
+                </span>
+                <span>
+                  <span class="block text-xs font-bold" style="color: var(--text-primary);">Physical Cash</span>
+                  <span class="block text-[11px]" style="color: var(--text-muted);">Cash in pocket</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div>
+            <label for="txTitle" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Description <span style="color: var(--expense);">*</span></label>
+            <input type="text" id="txTitle" placeholder="Canteen Lunch, Books, Hostel Rent" required class="ledger-input">
+          </div>
+
+          <!-- Amount & Category -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="txAmount" class="block text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Amount <span style="color: var(--expense);">*</span></label>
+                <button type="button" id="toggleSplitBillBtn" class="text-xs font-bold hover:underline" style="color: var(--accent-text);">Split bill?</button>
+              </div>
+              <div class="relative">
+                <span id="amountSymbolPrefix" class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none font-bold text-sm tabular-mono" style="color: var(--text-muted);">₹</span>
+                <input type="number" id="txAmount" min="0.01" step="any" placeholder="0.00" required class="ledger-input tabular-mono" style="padding-left: 2.25rem;">
+              </div>
+            </div>
+
+            <div>
+              <label for="txCategory" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Category <span style="color: var(--expense);">*</span></label>
+              <select id="txCategory" required class="ledger-input"></select>
+            </div>
+          </div>
+
+          <!-- Split Bill Helper Panel -->
+          <div id="splitBillPanel" class="hidden ledger-subtle rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold" style="color: var(--text-primary);">Split entered total equally</span>
+              <span id="splitSharePreview" class="text-xs font-bold tabular-mono" style="color: var(--accent-text);"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-split="2" class="split-btn tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-surface">÷ 2</button>
+              <button type="button" data-split="3" class="split-btn tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-surface">÷ 3</button>
+              <button type="button" data-split="4" class="split-btn tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-surface">÷ 4</button>
+              <button type="button" data-split="5" class="split-btn tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-surface">÷ 5</button>
+              <div class="flex items-center gap-1.5 ml-auto">
+                <label for="customSplitCount" class="text-xs" style="color: var(--text-muted);">Custom:</label>
+                <input type="number" id="customSplitCount" min="2" max="50" placeholder="6" class="ledger-input tabular-mono text-xs" style="width: 64px; min-height: 38px; padding: 0.25rem 0.5rem;">
+                <button type="button" id="applyCustomSplitBtn" class="tactile-press min-h-[38px] px-2.5 rounded-lg text-xs font-bold text-white" style="background-color: var(--accent);">Apply</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Date & Note -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="txDate" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Date</label>
+              <input type="date" id="txDate" class="ledger-input tabular-mono">
+            </div>
+
+            <div>
+              <label for="txNotes" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Note (Optional)</label>
+              <input type="text" id="txNotes" placeholder="Shared with roommates" class="ledger-input">
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <button type="submit" id="submitBtn" class="tactile-press w-full min-h-[48px] px-4 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2" style="background-color: var(--expense);">
+              <i class="fa-solid fa-check" aria-hidden="true"></i>
+              <span id="submitBtnText">Record Expense</span>
             </button>
           </div>
         </form>
       </div>
-    </div>
 
-    <!-- PWA Install Modal -->
-    <div id="installModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden">
-      <div id="installModalContent" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl transition-all transform scale-95 opacity-0">
-        <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-brand-600 to-emerald-500 flex items-center justify-center text-white text-lg shadow-md">
-              <i class="fa-solid fa-mobile-screen-button"></i>
-            </div>
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- VIEW 3: TRANSFER FUNDS                                          -->
+    <!-- =============================================================== -->
+    <section id="viewTransfer" class="app-view space-y-5 max-w-2xl mx-auto">
+
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold" style="color: var(--text-primary);">ATM & Wallet Transfer</h2>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Move money between UPI and Cash without changing your total allowance.</p>
+        </div>
+        <button type="button" data-jump="dashboard" class="tactile-press min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5" style="color: var(--accent-text);">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          <span>Home</span>
+        </button>
+      </div>
+
+      <div class="ledger-surface rounded-2xl p-5 sm:p-6">
+        <form id="transferForm" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-end gap-3">
             <div>
-              <h3 class="font-extrabold text-base text-slate-900 dark:text-white">Install PocketTrack App</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Run as a standalone app on your device</p>
+              <label for="transferFrom" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">From Account</label>
+              <select id="transferFrom" class="ledger-input">
+                <option value="UPI" selected>UPI Online Wallet</option>
+                <option value="Cash">Physical Cash</option>
+              </select>
+            </div>
+
+            <button type="button" id="swapTransferBtn" aria-label="Swap source and destination accounts" class="tactile-press w-11 h-11 rounded-xl ledger-subtle flex items-center justify-center mx-auto" style="color: var(--accent-text);">
+              <i class="fa-solid fa-right-left text-sm" aria-hidden="true"></i>
+            </button>
+
+            <div>
+              <label for="transferTo" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">To Account</label>
+              <select id="transferTo" class="ledger-input">
+                <option value="Cash" selected>Physical Cash</option>
+                <option value="UPI">UPI Online Wallet</option>
+              </select>
             </div>
           </div>
-          <button id="closeInstallModalBtn" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
+
+          <div class="space-y-2">
+            <label for="transferAmount" class="block text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Transfer Amount <span style="color: var(--expense);">*</span></label>
+            <div class="relative">
+              <span id="transferCurrencyPrefix" class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none font-bold text-sm tabular-mono" style="color: var(--text-muted);">₹</span>
+              <input type="number" id="transferAmount" min="1" step="any" placeholder="500" required class="ledger-input tabular-mono" style="padding-left: 2.25rem;">
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" data-add-transfer="100" class="transfer-quick-amt tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-subtle tabular-mono">+100</button>
+              <button type="button" data-add-transfer="200" class="transfer-quick-amt tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-subtle tabular-mono">+200</button>
+              <button type="button" data-add-transfer="500" class="transfer-quick-amt tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-subtle tabular-mono">+500</button>
+              <button type="button" data-add-transfer="1000" class="transfer-quick-amt tactile-press min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-subtle tabular-mono">+1,000</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="transferNotes" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Note (Optional)</label>
+            <input type="text" id="transferNotes" placeholder="Campus ATM withdrawal" class="ledger-input">
+          </div>
+
+          <div class="pt-2">
+            <button type="submit" id="transferSubmitBtn" class="tactile-press w-full min-h-[48px] px-4 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2" style="background-color: var(--accent);">
+              <i class="fa-solid fa-right-left" aria-hidden="true"></i>
+              <span>Complete Transfer</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- VIEW 4: ANALYTICS                                               -->
+    <!-- =============================================================== -->
+    <section id="viewAnalytics" class="app-view space-y-5">
+
+      <div class="ledger-surface rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-extrabold" style="color: var(--text-primary);">Where Your Money Goes</h2>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Category breakdown and wallet split across your chosen period.</p>
         </div>
 
-        <div class="py-5 space-y-4 text-xs text-slate-600 dark:text-slate-300">
-          <div id="nativeInstallPromptBox" class="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 flex flex-col gap-3">
-            <p class="font-semibold text-brand-900 dark:text-brand-300">Fast 1-Click Installation</p>
-            <button id="triggerNativeInstallBtn" class="w-full py-2.5 px-4 rounded-xl font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-500/25 transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-download"></i>
-              <span>Install PocketTrack Now</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Period Filter -->
+          <div class="ledger-subtle p-1 rounded-xl flex items-center gap-1" role="group" aria-label="Filter chart by period">
+            <button type="button" id="chartPeriodMonth" class="min-h-[36px] px-2.5 rounded-lg text-xs font-bold ledger-surface">This Month</button>
+            <button type="button" id="chartPeriod30d" class="min-h-[36px] px-2.5 rounded-lg text-xs font-semibold" style="color: var(--text-muted);">30 Days</button>
+            <button type="button" id="chartPeriodAll" class="min-h-[36px] px-2.5 rounded-lg text-xs font-semibold" style="color: var(--text-muted);">All Time</button>
+          </div>
+
+          <!-- Account Filter -->
+          <div class="ledger-subtle p-1 rounded-xl flex items-center gap-1" role="group" aria-label="Filter chart by account">
+            <button type="button" id="chartFilterAll" class="min-h-[36px] px-3 rounded-lg text-xs font-bold ledger-surface">All</button>
+            <button type="button" id="chartFilterUPI" class="min-h-[36px] px-3 rounded-lg text-xs font-semibold" style="color: var(--text-muted);">UPI</button>
+            <button type="button" id="chartFilterCash" class="min-h-[36px] px-3 rounded-lg text-xs font-semibold" style="color: var(--text-muted);">Cash</button>
+          </div>
+
+          <!-- Chart Type -->
+          <div class="ledger-subtle p-1 rounded-xl flex items-center gap-1" role="group" aria-label="Chart visualization type">
+            <button type="button" id="chartViewDonut" aria-label="Donut chart view" class="min-w-[36px] min-h-[36px] px-2.5 rounded-lg text-xs ledger-surface">
+              <i class="fa-solid fa-circle-notch" aria-hidden="true"></i>
+            </button>
+            <button type="button" id="chartViewBar" aria-label="Bar chart view" class="min-w-[36px] min-h-[36px] px-2.5 rounded-lg text-xs" style="color: var(--text-muted);">
+              <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
             </button>
           </div>
 
-          <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2">
-            <p class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-              <i class="fa-brands fa-apple text-slate-700 dark:text-slate-300"></i> iPhone / iPad (Safari)
-            </p>
-            <ol class="list-decimal list-inside space-y-1 text-slate-500 dark:text-slate-400 pl-1">
-              <li>Tap the <span class="font-bold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-arrow-up-from-bracket text-brand-600"></i> Share</span> icon in Safari bottom bar.</li>
-              <li>Scroll down and tap <span class="font-bold text-slate-700 dark:text-slate-200"><i class="fa-regular fa-square-plus text-emerald-600"></i> Add to Home Screen</span>.</li>
-              <li>Tap <span class="font-bold text-brand-600">Add</span> in the top-right corner.</li>
-            </ol>
-          </div>
-
-          <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2">
-            <p class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-              <i class="fa-brands fa-chrome text-amber-500"></i> Android Chrome / Windows / Mac
-            </p>
-            <p class="text-slate-500 dark:text-slate-400">
-              Tap the browser menu <span class="font-bold text-slate-700 dark:text-slate-200">⋮</span> and select <span class="font-bold text-slate-700 dark:text-slate-200">"Install app"</span> or <span class="font-bold text-slate-700 dark:text-slate-200">"Add to Home screen"</span>.
-            </p>
-          </div>
-        </div>
-
-        <div class="pt-2">
-          <button id="dismissInstallModalBtn" class="w-full py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-            Got It
+          <button type="button" id="exportCsvBtn" class="tactile-press min-h-[44px] px-3.5 rounded-xl text-xs font-bold ledger-subtle flex items-center gap-2" style="color: var(--text-primary);">
+            <i class="fa-solid fa-file-arrow-down" style="color: var(--accent-text);" aria-hidden="true"></i>
+            <span>Export CSV</span>
           </button>
         </div>
       </div>
-    </div>
 
-    <!-- Toast Notification Container -->
-    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm pointer-events-none"></div>
+      <!-- Loading State -->
+      <div id="analyticsLoadingState" class="hidden ledger-surface rounded-2xl p-8 text-center space-y-3">
+        <div class="skeleton-line h-4 w-48 mx-auto"></div>
+        <div class="skeleton-line h-48 w-48 rounded-full mx-auto"></div>
+        <p class="text-xs" style="color: var(--text-muted);">Loading spending analytics...</p>
+      </div>
 
-    <!-- Footer -->
-    <footer class="mt-auto border-t border-slate-200 dark:border-slate-800/80 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm py-5 text-center text-xs text-slate-500 dark:text-slate-400">
-      <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <p>© 2026 PocketTrack • Connected to MongoDB Atlas Cloud</p>
-        <div class="flex items-center gap-4 text-slate-400 dark:text-slate-500">
-          <span><i class="fa-solid fa-shield-halved text-emerald-500 mr-1"></i> Data Saved Permanently</span>
-          <span><i class="fa-solid fa-bolt text-amber-500 mr-1"></i> Instant Cloud Sync</span>
+      <!-- Error State -->
+      <div id="analyticsErrorState" class="hidden ledger-surface rounded-2xl p-6 text-center space-y-3" style="border-color: var(--expense);">
+        <p class="text-sm font-bold" style="color: var(--text-primary);">Unable to load analytics</p>
+        <p class="text-xs" style="color: var(--text-muted);">Fetch failed. Retry to refresh your spending breakdown.</p>
+        <button type="button" id="retryAnalyticsBtn" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">Retry</button>
+      </div>
+
+      <div id="analyticsContentGrid" class="space-y-5">
+        <!-- UPI vs Cash Spending Split Strip -->
+        <div class="ledger-surface rounded-2xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div class="md:col-span-7 space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span style="color: var(--upi);">UPI: <span id="splitUpiPct" class="tabular-mono">0%</span></span>
+              <span style="color: var(--text-muted);">Spend Mix</span>
+              <span style="color: var(--cash);">Cash: <span id="splitCashPct" class="tabular-mono">0%</span></span>
+            </div>
+            <div class="h-2.5 rounded-full overflow-hidden flex" style="background-color: var(--bg-subtle);">
+              <div id="splitUpiBar" class="meter-fill h-full" style="width: 0%; background-color: var(--upi);"></div>
+              <div id="splitCashBar" class="meter-fill h-full" style="width: 0%; background-color: var(--cash);"></div>
+            </div>
+          </div>
+          <div class="md:col-span-5 grid grid-cols-2 gap-3 text-xs">
+            <div class="ledger-subtle rounded-xl p-3">
+              <span class="block" style="color: var(--text-muted);">Avg Expense</span>
+              <strong id="analyticsAvgExpense" class="block text-sm font-extrabold tabular-mono mt-0.5" style="color: var(--text-primary);">₹0.00</strong>
+            </div>
+            <div class="ledger-subtle rounded-xl p-3">
+              <span class="block" style="color: var(--text-muted);">Top Category</span>
+              <strong id="analyticsTopCategory" class="block text-sm font-extrabold truncate mt-0.5" style="color: var(--text-primary);">None</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 ledger-surface rounded-2xl p-5 sm:p-6 flex flex-col items-center justify-center relative min-h-[340px]">
+            <div class="w-full max-w-xs aspect-square relative flex items-center justify-center">
+              <canvas id="expenseChart"></canvas>
+              <div id="chartCenterOverlay" class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-muted);">Total Spent</span>
+                <span id="chartCenterAmount" class="text-xl sm:text-2xl font-extrabold tabular-mono mt-0.5" style="color: var(--text-primary);">₹0</span>
+                <span id="chartCenterSubtext" class="text-[11px]" style="color: var(--text-muted);">all accounts</span>
+              </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="noDataChart" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-6 space-y-3">
+              <span class="w-12 h-12 rounded-xl ledger-subtle flex items-center justify-center" style="color: var(--text-muted);">
+                <i class="fa-solid fa-chart-pie text-lg" aria-hidden="true"></i>
+              </span>
+              <div>
+                <p class="text-sm font-bold" style="color: var(--text-primary);">No expenses in this selection</p>
+                <p class="text-xs mt-0.5" style="color: var(--text-muted);">Log an expense or widen your period filter.</p>
+              </div>
+              <button type="button" data-jump="add" data-type="expense" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">
+                Record Expense
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 ledger-surface rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between pb-3 mb-4 border-b" style="border-color: var(--border-subtle);">
+                <h3 class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Category Leaderboard</h3>
+                <span id="chartCategoryCount" class="text-xs font-bold tabular-mono px-2.5 py-0.5 rounded-md" style="background-color: var(--accent-subtle); color: var(--accent-text);">0 Categories</span>
+              </div>
+              <div id="categoryLeaderboard" class="space-y-3"></div>
+            </div>
+          </div>
         </div>
       </div>
-    </footer>
 
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- VIEW 5: PASSBOOK / STATEMENT                                    -->
+    <!-- =============================================================== -->
+    <section id="viewHistory" class="app-view space-y-5">
+
+      <div class="ledger-surface rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div class="relative flex-1">
+            <label for="searchInput" class="sr-only">Search transactions</label>
+            <i class="fa-solid fa-magnifying-glass text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style="color: var(--text-muted);" aria-hidden="true"></i>
+            <input type="text" id="searchInput" placeholder="Search transactions (Ctrl+K)" class="ledger-input" style="padding-left: 2.25rem; padding-right: 2.5rem;">
+            <button type="button" id="clearSearchBtn" aria-label="Clear search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center" style="color: var(--text-muted);">
+              <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <button type="button" data-jump="add" data-type="expense" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2 shrink-0" style="background-color: var(--accent);">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            <span>Add Record</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-3 border-t" style="border-color: var(--border-subtle);">
+          <div class="ledger-subtle p-1 rounded-xl flex items-center gap-1 self-start" role="group" aria-label="Filter passbook by account">
+            <button type="button" id="tabFilterAll" class="min-h-[38px] px-3 rounded-lg text-xs font-bold ledger-surface">All</button>
+            <button type="button" id="tabFilterUPI" class="min-h-[38px] px-3 rounded-lg text-xs font-semibold" style="color: var(--text-muted);">UPI</button>
+            <button type="button" id="tabFilterCash" class="min-h-[38px] px-3 rounded-lg text-xs font-semibold" style="color: var(--text-muted);">Cash</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="filterCategory" aria-label="Filter by category" class="ledger-input text-xs font-semibold py-2">
+              <option value="all">All Categories</option>
+            </select>
+            <select id="filterType" aria-label="Filter by type" class="ledger-input text-xs font-semibold py-2">
+              <option value="all">All Types</option>
+              <option value="expense">Expenses Only</option>
+              <option value="income">Pocket Money Only</option>
+              <option value="transfer">Transfers Only</option>
+            </select>
+            <select id="filterSort" aria-label="Sort transactions" class="ledger-input text-xs font-semibold py-2">
+              <option value="date-desc">Newest First</option>
+              <option value="date-asc">Oldest First</option>
+              <option value="amount-desc">Highest Amount</option>
+              <option value="amount-asc">Lowest Amount</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Entries: <span id="txCountBadge" class="tabular-mono" style="color: var(--text-primary);">0</span></span>
+          <span id="passbookSyncHint" class="text-xs" style="color: var(--text-muted);">Synced with Neon Postgres</span>
+        </div>
+
+        <!-- Loading State -->
+        <div id="historyLoadingState" class="hidden space-y-2.5">
+          <div class="ledger-surface rounded-2xl p-4 flex items-center justify-between gap-4">
+            <div class="space-y-2 flex-1">
+              <div class="skeleton-line h-4 w-40"></div>
+              <div class="skeleton-line h-3 w-24"></div>
+            </div>
+            <div class="skeleton-line h-5 w-16"></div>
+          </div>
+          <div class="ledger-surface rounded-2xl p-4 flex items-center justify-between gap-4">
+            <div class="space-y-2 flex-1">
+              <div class="skeleton-line h-4 w-32"></div>
+              <div class="skeleton-line h-3 w-28"></div>
+            </div>
+            <div class="skeleton-line h-5 w-16"></div>
+          </div>
+        </div>
+
+        <!-- Error State -->
+        <div id="historyErrorState" class="hidden ledger-surface rounded-2xl p-6 text-center space-y-3" style="border-color: var(--expense);">
+          <p class="text-sm font-bold" style="color: var(--text-primary);">Could not load passbook entries</p>
+          <p class="text-xs" style="color: var(--text-muted);">Check your network connection and retry.</p>
+          <button type="button" id="retryHistoryBtn" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">Retry</button>
+        </div>
+
+        <div id="transactionList" class="space-y-4"></div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden ledger-surface rounded-2xl p-8 text-center space-y-3">
+          <span class="w-12 h-12 rounded-xl ledger-subtle flex items-center justify-center mx-auto" style="color: var(--text-muted);">
+            <i class="fa-solid fa-receipt text-lg" aria-hidden="true"></i>
+          </span>
+          <h4 id="emptyStateTitle" class="text-sm font-bold" style="color: var(--text-primary);">No transactions yet</h4>
+          <p id="emptyStateDesc" class="text-xs max-w-xs mx-auto" style="color: var(--text-muted);">Record your first expense or pocket money deposit to build your statement.</p>
+          <div class="flex items-center justify-center gap-2 pt-1">
+            <button type="button" id="clearAllFiltersBtn" class="hidden tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold ledger-subtle" style="color: var(--text-primary);">Clear Filters</button>
+            <button type="button" data-jump="add" data-type="expense" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">Record Transaction</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- VIEW 6: ACCOUNT & SETTINGS                                      -->
+    <!-- =============================================================== -->
+    <section id="viewSettings" class="app-view space-y-5 max-w-2xl mx-auto">
+
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold" style="color: var(--text-primary);">Account & Preferences</h2>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Manage your session, currency, monthly budget, and storage.</p>
+        </div>
+        <button type="button" data-jump="dashboard" class="tactile-press min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5" style="color: var(--accent-text);">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          <span>Home</span>
+        </button>
+      </div>
+
+      <div class="ledger-surface rounded-2xl p-5 sm:p-6 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b" style="border-color: var(--border-subtle);">
+          <div class="flex items-center gap-3.5">
+            <span class="w-12 h-12 rounded-xl flex items-center justify-center text-lg font-extrabold text-white shrink-0" style="background-color: var(--accent);">
+              <span id="settingsUserAvatarLetter">G</span>
+            </span>
+            <div>
+              <h3 id="settingsUserName" class="text-base font-extrabold" style="color: var(--text-primary);">Guest Sandbox</h3>
+              <p id="settingsUserEmail" class="text-xs" style="color: var(--text-muted);">Sign in with Email OTP to sync across devices</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" id="settingsAuthActionBtn" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">
+              Sign In
+            </button>
+            <button type="button" id="settingsLogoutBtn" class="hidden tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold ledger-subtle" style="color: var(--expense);">
+              Sign Out
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label for="currencySelector" class="block text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Default Currency</label>
+          <select id="currencySelector" class="ledger-input font-semibold">
+            <option value="₹">INR (₹) Indian Rupee</option>
+            <option value="$">USD ($) US Dollar</option>
+            <option value="€">EUR (€) Euro</option>
+            <option value="£">GBP (£) British Pound</option>
+            <option value="AED">AED UAE Dirham</option>
+          </select>
+        </div>
+
+        <div class="ledger-subtle rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h4 class="text-xs font-bold" style="color: var(--text-primary);">Reset Guest Sandbox</h4>
+            <p class="text-xs mt-0.5" style="color: var(--text-muted);">Clear browser-only sandbox entries (does not affect signed-in cloud accounts).</p>
+          </div>
+          <button type="button" id="clearSandboxBtn" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold ledger-surface shrink-0" style="color: var(--expense);">
+            Clear Sandbox
+          </button>
+        </div>
+
+        <div class="ledger-subtle rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h4 class="text-xs font-bold" style="color: var(--text-primary);">Install PocketTrack App</h4>
+            <p class="text-xs mt-0.5" style="color: var(--text-muted);">Add to your home screen for quick offline-ready access.</p>
+          </div>
+          <button type="button" id="settingsInstallBtn" class="tactile-press min-h-[44px] px-4 rounded-xl text-xs font-bold text-white shrink-0" style="background-color: var(--accent);">
+            Install Guide
+          </button>
+        </div>
+
+        <div class="ledger-subtle rounded-xl p-4 space-y-1.5 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold" style="color: var(--text-primary);">Database Status</span>
+            <span id="settingsDbStatus" class="font-bold" style="color: var(--cash);">Neon Postgres</span>
+          </div>
+          <p id="settingsDbDesc" style="color: var(--text-muted);">Your ledger entries are stored in Neon Postgres.</p>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Fixed Mobile Bottom Navigation (< 640px) -->
+  <nav aria-label="Mobile navigation" class="sm:hidden fixed bottom-0 inset-x-0 z-40 mobile-bottom-nav">
+    <div class="grid grid-cols-5 gap-1 px-2 py-1 items-center">
+      <button type="button" id="mobNavDashboard" data-view="dashboard" class="mobile-nav-item nav-active">
+        <i class="fa-solid fa-house text-base" aria-hidden="true"></i>
+        <span>Home</span>
+      </button>
+      <button type="button" id="mobNavHistory" data-view="history" class="mobile-nav-item">
+        <i class="fa-solid fa-receipt text-base" aria-hidden="true"></i>
+        <span>Passbook</span>
+      </button>
+      <button type="button" id="mobNavAdd" data-view="add" class="mobile-nav-item" aria-label="Record transaction">
+        <span class="mobile-nav-record-pill">
+          <i class="fa-solid fa-plus text-sm" aria-hidden="true"></i>
+        </span>
+        <span>Record</span>
+      </button>
+      <button type="button" id="mobNavTransfer" data-view="transfer" class="mobile-nav-item">
+        <i class="fa-solid fa-right-left text-base" aria-hidden="true"></i>
+        <span>Transfer</span>
+      </button>
+      <button type="button" id="mobNavAnalytics" data-view="analytics" class="mobile-nav-item">
+        <i class="fa-solid fa-chart-simple text-base" aria-hidden="true"></i>
+        <span>Analytics</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- =============================================================== -->
+  <!-- AUTHENTICATION & OTP MODAL                                      -->
+  <!-- =============================================================== -->
+  <div id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+    <div id="authModalContent" class="ledger-surface rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-5 transition-all transform scale-95 opacity-0" style="box-shadow: var(--shadow-lg);">
+
+      <div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <h3 id="authModalTitle" class="text-base font-extrabold" style="color: var(--text-primary);">Account Access</h3>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Sync your student ledger with Neon Postgres</p>
+        </div>
+        <button type="button" id="closeAuthModalBtn" aria-label="Close account modal" class="tactile-press w-11 h-11 rounded-xl flex items-center justify-center ledger-subtle" style="color: var(--text-muted);">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <!-- Sliding Segmented Control: Sign In / Create Account -->
+      <div id="authTabSegment" class="segmented-control" data-active-index="0" role="tablist" aria-label="Authentication Mode">
+        <div class="segmented-pill" aria-hidden="true"></div>
+        <button type="button" id="tabAuthLogin" role="tab" aria-selected="true" class="segmented-btn">Sign In</button>
+        <button type="button" id="tabAuthSignup" role="tab" aria-selected="false" class="segmented-btn">Create Account</button>
+      </div>
+
+      <!-- Error & Info Alerts -->
+      <div id="authErrorAlert" role="alert" class="hidden p-3 rounded-xl text-xs font-semibold flex items-start gap-2" style="background-color: var(--expense-subtle); color: var(--expense);">
+        <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+        <span id="authErrorMsg">Error message</span>
+      </div>
+
+      <div id="authInfoAlert" role="status" class="hidden p-3 rounded-xl text-xs font-semibold flex items-start gap-2" style="background-color: var(--accent-subtle); color: var(--accent-text);">
+        <i class="fa-solid fa-envelope-open-text mt-0.5 shrink-0" aria-hidden="true"></i>
+        <span id="authInfoMsg">Code sent</span>
+      </div>
+
+      <!-- SIGN IN PANEL -->
+      <div id="authLoginPanel" class="space-y-4">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="font-semibold" style="color: var(--text-muted);">Sign in method</span>
+          <div class="ledger-subtle p-0.5 rounded-lg flex items-center gap-1">
+            <button type="button" id="loginMethodPasswordBtn" class="min-h-[34px] px-2.5 rounded-md text-xs font-bold ledger-surface">Password</button>
+            <button type="button" id="loginMethodOtpBtn" class="min-h-[34px] px-2.5 rounded-md text-xs font-semibold" style="color: var(--text-muted);">Email OTP</button>
+          </div>
+        </div>
+
+        <form id="loginForm" class="space-y-3.5">
+          <div>
+            <label for="loginEmail" class="block text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--text-muted);">Email Address</label>
+            <input type="email" id="loginEmail" placeholder="email@example.com" required class="ledger-input">
+          </div>
+
+          <div id="loginPasswordField">
+            <label for="loginPassword" class="block text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--text-muted);">Password</label>
+            <input type="password" id="loginPassword" placeholder="Minimum 6 characters" class="ledger-input">
+          </div>
+
+          <div id="loginOtpSection" class="hidden space-y-3">
+            <div>
+              <span class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">6-Digit Sign-In Code</span>
+              <div id="loginOtpGrid" class="otp-grid">
+                <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 1" class="otp-box">
+                <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 2" class="otp-box">
+                <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 3" class="otp-box">
+                <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 4" class="otp-box">
+                <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 5" class="otp-box">
+                <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 6" class="otp-box">
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <button type="button" id="loginResendOtpBtn" class="font-bold hover:underline" style="color: var(--accent-text);">Resend Code</button>
+              <button type="button" id="loginEditEmailBtn" class="font-semibold" style="color: var(--text-muted);">Change Email</button>
+            </div>
+          </div>
+
+          <div class="pt-1 space-y-2">
+            <button type="submit" id="loginSubmitBtn" class="tactile-press w-full min-h-[46px] rounded-xl font-bold text-xs text-white flex items-center justify-center gap-2" style="background-color: var(--accent);">
+              <span id="loginSubmitText">Sign In</span>
+            </button>
+            <button type="button" id="continueGuestBtn" class="tactile-press w-full min-h-[44px] rounded-xl text-xs font-semibold ledger-subtle" style="color: var(--text-secondary);">
+              Continue in Sandbox
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- CREATE ACCOUNT PANEL -->
+      <div id="authSignupPanel" class="hidden space-y-4">
+        <form id="signupForm" class="space-y-3.5">
+          <div id="signupStep1Fields" class="space-y-3.5">
+            <div>
+              <label for="signupName" class="block text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--text-muted);">Full Name</label>
+              <input type="text" id="signupName" placeholder="Your Name" class="ledger-input">
+            </div>
+            <div>
+              <label for="signupEmail" class="block text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--text-muted);">Email Address</label>
+              <input type="email" id="signupEmail" placeholder="email@example.com" class="ledger-input">
+            </div>
+            <div>
+              <label for="signupPassword" class="block text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--text-muted);">Password</label>
+              <input type="password" id="signupPassword" placeholder="Minimum 6 characters" class="ledger-input">
+            </div>
+          </div>
+
+          <div id="signupStep2Otp" class="hidden space-y-3">
+            <p class="text-xs" style="color: var(--text-secondary);">Enter the 6-digit verification code sent to <strong id="signupOtpTargetEmail" class="font-bold"></strong>.</p>
+            <div id="signupOtpGrid" class="otp-grid">
+              <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 1" class="otp-box">
+              <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 2" class="otp-box">
+              <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 3" class="otp-box">
+              <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 4" class="otp-box">
+              <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 5" class="otp-box">
+              <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 6" class="otp-box">
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <button type="button" id="signupResendOtpBtn" class="font-bold hover:underline" style="color: var(--accent-text);">Resend Code</button>
+              <button type="button" id="signupBackStepBtn" class="font-semibold" style="color: var(--text-muted);">Edit Details</button>
+            </div>
+          </div>
+
+          <div class="pt-1 space-y-2">
+            <button type="submit" id="signupSubmitBtn" class="tactile-press w-full min-h-[46px] rounded-xl font-bold text-xs text-white flex items-center justify-center gap-2" style="background-color: var(--accent);">
+              <span id="signupSubmitText">Send Verification Code</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </div>
   </div>
 
-  <!-- Application Logic -->
-  <script src="/app.js"></script>
+  <!-- =============================================================== -->
+  <!-- PWA INSTALL MODAL                                               -->
+  <!-- =============================================================== -->
+  <div id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+    <div id="installModalContent" class="ledger-surface rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 transition-all transform scale-95 opacity-0" style="box-shadow: var(--shadow-lg);">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <h3 id="installModalTitle" class="text-base font-extrabold" style="color: var(--text-primary);">Install PocketTrack</h3>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Add to your home screen for quick access</p>
+        </div>
+        <button type="button" id="closeInstallModalBtn" aria-label="Close install modal" class="tactile-press w-11 h-11 rounded-xl flex items-center justify-center ledger-subtle" style="color: var(--text-muted);">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div id="nativeInstallPromptBox" class="hidden ledger-subtle rounded-xl p-4 space-y-3">
+        <p class="text-xs font-bold" style="color: var(--text-primary);">Direct Installation Available</p>
+        <button type="button" id="triggerNativeInstallBtn" class="tactile-press w-full min-h-[44px] rounded-xl font-bold text-xs text-white flex items-center justify-center gap-2" style="background-color: var(--accent);">
+          <i class="fa-solid fa-download" aria-hidden="true"></i>
+          <span>Install Now</span>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="ledger-subtle rounded-xl p-3.5 space-y-1.5">
+          <p class="font-bold" style="color: var(--text-primary);">iPhone and iPad (Safari)</p>
+          <p style="color: var(--text-muted);">Tap Share in the Safari bar, then select Add to Home Screen.</p>
+        </div>
+        <div class="ledger-subtle rounded-xl p-3.5 space-y-1.5">
+          <p class="font-bold" style="color: var(--text-primary);">Android and Desktop (Chrome or Edge)</p>
+          <p style="color: var(--text-muted);">Open the browser menu and select Install app or Add to Home screen.</p>
+        </div>
+      </div>
+
+      <button type="button" id="dismissInstallModalBtn" class="tactile-press w-full min-h-[44px] rounded-xl text-xs font-bold ledger-subtle" style="color: var(--text-primary);">
+        Done
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" aria-live="polite" class="fixed bottom-20 sm:bottom-5 right-3 left-3 sm:left-auto sm:w-80 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Footer -->
+  <footer class="hidden sm:block border-t py-4 text-xs" style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-muted);">
+    <div class="max-w-6xl mx-auto px-6 flex items-center justify-between gap-4">
+      <span>PocketTrack Student Ledger</span>
+      <span id="footerDbLabel">Neon Postgres</span>
+    </div>
+  </footer>
+
+  <!-- Non-blocking scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+  <script src="/app.js" defer></script>
 </body>
 </html>
